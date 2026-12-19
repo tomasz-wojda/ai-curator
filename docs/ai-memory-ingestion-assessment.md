@@ -1,8 +1,8 @@
 # AI Memory Ingester suitability assessment
 
-**v0.3 • source review complete for the pilot path • runtime evaluation pending**
+**v0.4 • source review complete for the pilot path • runtime evaluation pending**
 
-The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed advisory pilot. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
+The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
 ## Recommendation
 
@@ -20,7 +20,7 @@ All paths in this table are relative to the ingester checkout. Source evidence d
 | Provenance | `03_query_memory.groovy` functions `toJsonRow`, `ticketJsonRow`, `enhancedJsonFields` | Database, path, row ID and timing fields are available. No guaranteed dedicated ticket key in every output row |
 | Workspace isolation | `lib/Config.groovy` | Workspace root and data directory can be selected separately. Verify their association in a trusted profile |
 | Journal and indexing | `08_record_event.groovy`, `07_sweep_memory.groovy` | Existing mechanisms remain under host governance. Neither operation belongs in the advisor |
-| Reusable approval and revocation | No verified approval registry in the inspected ticket path | Outside pilot scope. Historical answers cannot authorize reuse |
+| Reusable approval and revocation | No verified approval registry in the inspected ticket path | Required from the trusted host for automatic use. Historical answers cannot authorize reuse |
 
 ## Retrieval contract
 
@@ -41,4 +41,4 @@ Preserve origin, path, ID, pool, authority, timestamps and freshness when availa
 
 Retain the original weighting for future comparison. Ingestion and provenance, retrieval relevance, and decision compatibility each carry 20 points. Reliability and governance each carry 15 points. Performance carries 10 points. Record evidence, fixture, revision, observed output, status, owner and corrective action per check. Report coverage separately and leave unevaluated categories unscored.
 
-No numerical score or production-readiness verdict is justified by this source review. Approval storage, deletion and revocation guarantees require a separate evaluation before any learning or autonomy proposal.
+No numerical score or production-readiness verdict is justified by this source review. Verify the separate operator register and its revocation behavior during initial delivery. Replay cases with identical memory evidence and different grant versions. Only the exact active delegation can support automatic selection. Reindexing or deleting a memory row must never create a grant. If corroboration disappears, the agent must ask again.
