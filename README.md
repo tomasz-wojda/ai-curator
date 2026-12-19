@@ -1,31 +1,33 @@
 # AI Curator
 
-AI Curator is a proposed local advisor for agents working on tickets. Before asking the operator a clarification question, the agent can check the current Worklog decision against evidence from Memory Ingester. Curator would explain a discrepancy or present an existing proposal for confirmation.
+AI Curator helps an agent decide when it can answer a recurring ticket question on the operator’s behalf. The proposed initial release supports **automatic resolution, confirmation and manual clarification**. It compares an open Worklog proposal with current ticket evidence and checks what the operator has delegated.
 
-**Documentation only.** No Curator executable, installed skill, MCP server or integration test suite exists yet.
+**Documentation only.** No Curator runtime or live delegation policy is installed by this project.
 
 ## How a clarification would work
 
 ```mermaid
 flowchart TD
-    A["Agent asks Curator about one ticket decision"] --> B{"Do Vault rules and session checks allow a lookup?"}
-    B -->|No| C["Agent follows the existing Vault workflow"]
-    B -->|Yes| D["Curator reads the live decision from Worklog"]
-    D -->|Open decision| E["Curator retrieves ticket evidence from Memory Ingester"]
-    D -->|No matching open decision| F["Agent asks without suggesting an answer"]
-    E --> G["Curator checks scope, freshness and conflicts, then rereads Worklog"]
-    G -->|Sources disagree or state changed| H["Agent explains the discrepancy"]
-    G -->|Insufficient evidence or manual review needed| F
-    G -->|Safe, supported proposal| I["Agent cites the existing proposal and asks for confirmation"]
-    C --> J["Operator decides"]
-    F --> J
-    H --> J
-    I --> J
+    A["Agent asks Curator about one ticket decision"] --> B{"Does Vault allow the lookup?"}
+    B -->|No| C["Follow the existing Vault workflow"]
+    B -->|Yes| D["Check Worklog, Memory Ingester evidence and live scope"]
+    D --> E{"Is there one safe, supported proposal?"}
+    E -->|No or uncertain| F["Explain any conflict and ask the operator"]
+    E -->|Yes| G{"Is automatic use enabled and explicitly delegated for this exact choice?"}
+    G -->|Yes| H["AUTO_APPLY — return the answer, grant reference and sources"]
+    H --> I{"Does the host still verify the decision, policy and grant?"}
+    I -->|Yes| J["Agent uses the selected answer for the next permitted step"]
+    I -->|No| F
+    G -->|No| K["CONFIRM_REQUIRED — show the proposal and ask"]
+    K -->|Confirmed| J
+    K -->|Declined| F
+    F -->|Operator supplies an answer| J
+    F -->|No answer| L["Stop and wait"]
 ```
 
-For example, if Worklog proposes staging but a newer ticket message explicitly rules it out, the agent shows both sources and asks which test environment to use. If a lookup fails, the agent asks the usual question without relying on Curator.
+**Example.** An operator delegates grouping a particular test summary by service. If the current Worklog proposal matches, fresh evidence supports it and Vault permits automatic use, the agent groups the summary by service without asking again. With no valid grant, the agent asks for confirmation. Conflicting evidence calls for an open question. Failed checks return to normal clarification.
 
-See the [architecture sequence diagram](docs/architecture.md#components) for the individual calls and the [resolution rules](docs/specification.md#resolution-order) for which outcome takes precedence.
+The initial release includes the automatic branch. Live use defaults to confirmation until the operator opts in and the [policy and replay checks](docs/implementation-plan.md#phase-4--pilot-with-vault) pass. Choosing a format cannot authorize a write, resolve a ticket or expand an approved plan.
 
 ## How it fits
 
@@ -34,8 +36,6 @@ See the [architecture sequence diagram](docs/architecture.md#components) for the
 | ai-vault | Agent behavior, modes, Write Gate, memory synchronization and turn recording policy |
 | ai-worklog-framework | Live ticket state, decision commands and operator tooling |
 | ai-memory-ingester | Ingestion, indexing, retrieval, ranking and freshness signals |
-| ai-curator | Proposed scope and conflict checks, source references and advisory outcomes |
+| ai-curator | Scope, conflict and delegation checks, answer selection and traceable outcomes |
 
-The pilot leaves every decision with the operator. Curator cannot change a ticket, authorize a write or turn a past answer into a reusable approval.
-
-Start with the [documentation guide](docs/README.md), [integration plan](docs/integration-plan.md) and [functional specification](docs/specification.md).
+Start with the [documentation guide](docs/README.md), [architecture](docs/architecture.md), [resolution rules](docs/specification.md#resolution-order) and [implementation plan](docs/implementation-plan.md).

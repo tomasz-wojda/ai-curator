@@ -1,5 +1,47 @@
 # AI Curator integration drift log
 
+## v0.4 — Automatic resolution in the initial release
+
+**Baseline** — `dfe9e95` includes the v0.3 alignment, implementation plan and original README diagram. An interim working-tree diagram described automatic selection as future work. This revision makes it a required first-release behavior. The [specification](specification.md#automatic-eligibility) and [implementation plan](implementation-plan.md) define current requirements. The v0.3 record and its nine original diffs below are historical.
+
+**Reason for change.** The operator wants the agent to take a supported, delegated path just as it would after a direct answer. Under v0.3 every path stopped for a question. Under v0.4 a verified automatic result and an operator-confirmed result converge on the same permitted next step. Neither changes ticket state or grants permission to execute a write.
+
+### What changed across the eleven files
+
+| File | Previous baseline | Current proposal |
+|---|---|---|
+| Root README | Every path ended at the operator | The main flow shows automatic selection, confirmation and manual handling. A final live check precedes automatic use. |
+| Documentation index | Advisory scope and deferred automation | Links the initial release, implementation checklist, policy prerequisites and history. |
+| Agent instructions | Prohibited all automatic outcomes | Require the positive path and denial tests. Preserve mandatory questions and the independent Write Gate. |
+| Design | All recurring questions required a reply | The operator can predelegate an exact informational choice. A normal confirmation still grants no future permission. |
+| Architecture | Two live CLI reads and an operator handoff | Add a trusted host grant lookup, final decision and grant revalidation, single-use response binding, host trace and confirmation override. |
+| Specification | Contract v1, six outcomes, seven ordered rows and an always-true flag | Contract v2, seven outcomes and eight rows. Automatic selection precedes ordinary confirmation and follows all five higher-priority safeguards. Only AUTO_APPLY permits false confirmation. |
+| Integration plan | One conflict example and automatic use deferred | D7 remains a conflict. D8 demonstrates a successful no-prompt choice with a versioned grant and evidence. |
+| Gap assessment | Absence of automatic outcomes counted as success | Missing host policy, authority, replay or end-to-end automatic proof blocks completion. |
+| Ingestion assessment | Reusable authority outside the pilot | Memory remains evidence only. Initial tests must vary the grant independently of identical retrieval results. |
+| Implementation plan | 35 tasks, 19 acceptance criteria, 11 resolver cases | 43 tasks, 24 acceptance criteria and 18 resolver cases. Each phase covers a required part of automatic delivery. |
+| Drift log | Historical v0.2 to v0.3 alignment | Preserve the original evidence and document which restrictions are superseded. |
+
+### Contract and governance consequences
+
+- **FR-06 and FR-07** now select a permitted answer under host policy. Eligibility requires all confirmation prerequisites plus explicit delegation. Mandatory operator instructions, mode restrictions, stale state, unresolved blockers and policy constraints still take precedence.
+- **FR-09** returns in limited form. An authenticated operator controls one external register. Curator verifies the current version, reviewer, exact scope and answer, validity and revocation. The host interface is a proposal. Neither a ticket resolution nor a memory record can create a grant.
+- **FR-10** adds safe grant identity, version, policy revision and actual host disposition. The required delegation field is null for all other responses. Legacy clients remain on the confirmation workflow. Wire version 2 is independent of Worklog state versions.
+- **FR-14** returns as time-correct release replay. Each test uses only facts and approvals known at the simulated time. Later approval cannot justify an earlier choice. Broad learning, promotion, cross-ticket generalization and production analytics remain deferred.
+- **Failure handling** distinguishes a missing or revoked grant from a failed authority read. The former permits confirmation of an independently eligible proposal. The latter requires fallback when that read was required. Changed facts after resolution invalidate the result. The host must ask or evaluate again.
+
+### Delivery and rollback consequences
+
+The initial scope is a proposed conservative choice. Start with low-risk report formatting tied to one ticket decision. Confirmation remains the default operating setting. Automatic use requires opt-in, an explicit Vault permission for the active mode and intent, current delegation, traceability and accepted replay evidence. No upstream change or runtime verification is claimed here.
+
+Phase 1 adds grant fixtures and time-based labels. Phase 2 proves the successful path and disqualifiers offline. Phase 3 tests consumption races and isolation. Phase 4 must demonstrate one permitted automatic result, the equivalent confirmation control and an effective revocation. Phase 5 records the decision. A confirmation-only trial is insufficient for release acceptance. Roll back by forcing confirmation and invalidating pending results, then disable the caller if necessary.
+
+---
+
+## Historical baseline — v0.2 to v0.3
+
+The following statements and line diffs describe the earlier revision only. In particular, its blanket ban on automatic answers, deferred delegation and version 1 response rules have been superseded.
+
 **Scope — v0.2 to the proposed v0.3 advisory pilot.** This is a historical record of the nine Markdown files changed in the alignment pass. It records documentation changes only. The [specification](specification.md) governs proposed behavior and the [integration plan](integration-plan.md) records upstream evidence and rollout.
 
 The largest change is who answers the question. Originally Curator could select a reusable answer and continue. In the pilot it compares one open Worklog decision with ticket evidence, shows an existing proposal only when permitted and returns control to the operator. Even a perfect match cannot authorize execution.

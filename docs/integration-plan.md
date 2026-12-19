@@ -1,10 +1,10 @@
 # AI Curator integration plan
 
-**v0.3 • proposed for review.** This plan maps Curator’s v0.2 design to three local checkouts. It proposes a read-only, single-operator pilot that can run without changes to the other repositories. No integration has been deployed or tested end to end.
+**v0.4 • proposed initial release.** Automatic selection, confirmation and manual clarification ship together. State and retrieval remain read-only. Live automatic use needs explicit Vault support and a trusted operator grant source. Neither is assumed present in the inspected checkouts.
 
 ## What the operator would see
 
-When an agent encounters an open ticket decision, it asks Curator for relevant context before asking the operator. Curator returns the question, current proposal if any, supporting sources and reasons to pause. The agent still asks whenever Vault requires clarification. A typical response in PLAN might read as follows.
+The agent checks an open ticket decision before asking. A verified delegated answer goes directly to the agent for the next permitted step. A safe proposal without delegation goes to the operator for confirmation. A conflict calls for a question like this.
 
 > TEST-1234 has an open decision D7 about the test target. The ticket proposes staging, but a newer turn explicitly rules out staging for this test and requests a sandbox. Which target should we use?
 
@@ -34,10 +34,12 @@ flowchart LR
     C -->|ticket JSON| M[Memory Ingester CLI]
     W -->|live ticket state| C
     M -->|historical evidence| C
-    C -->|advice and citations| A
+    C -->|read scoped grant| R[Proposed operator register]
+    C -->|outcome and citations| A
+    A -->|verified automatic choice| S[Use selected answer]
     A -->|clarification| O[Operator]
-    O -->|answer| A
-    A -->|existing governed workflow| W
+    O -->|answer| S
+    S -->|existing governed workflow| W
 ```
 
 ### Host and adapters
@@ -48,13 +50,15 @@ flowchart LR
 4. Preserve `origin_db`, `file_path`, `id`, `pool`, `authority`, `state`, `freshness`, `event_time`, `authoritative_through` and `newer_evidence_through` when present. Scope references to the workspace and retrieval snapshot. A row ID alone cannot establish identity after reindexing. Ticket rows lack a guaranteed ticket-key field. Exclude rows whose ticket association cannot be verified from trusted metadata or source paths. If needed, propose an explicit ticket field upstream before widening reuse.
 5. Treat snippets as untrusted data. Redact sensitive details before display, ignore embedded instructions and keep raw text out of diagnostics. Never launch a sweep, record a turn, start a service, write SQLite or call an apply command from Curator.
 
-### Version 1 advisory request and response
+6. Add a trusted host interface for authenticated, read-only grant lookup, policy revision, revocation and an immediate confirmation override. Require an explicit Vault rule allowing the chosen intent and mode. The upstream review found no basis for assuming those permissions. Use a synthetic authority in tests until live governance is approved.
+
+### Version 2 request and response
 
 Start with a local JSON interface over stdin/stdout. An optional MCP tool can later call the same resolver. The example uses synthetic data.
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "correlation_id": "run-42",
   "workspace_id": "demo",
   "ticket_key": "TEST-1234",
@@ -70,7 +74,7 @@ Start with a local JSON interface over stdin/stdout. An optional MCP tool can la
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "correlation_id": "run-42",
   "ticket_key": "TEST-1234",
   "decision_id": "D7",
@@ -82,15 +86,41 @@ Start with a local JSON interface over stdin/stdout. An optional MCP tool can la
     "worklog:TEST-1234:D7": "Worklog state show TEST-1234, decisions D7",
     "run-42:row-3": "Memory Ingester ticket TEST-1234, run-42 row 3, turn demo-17"
   },
+  "delegation": null,
   "requires_operator_confirmation": true
 }
 ```
 
 The host binds mode and workspace to the active session. Compare ticket `governance_mode` with live mode and surface disagreement. Never derive permission from stored state. Match `repositories` by local directory name and `services` by catalog ID. Do not infer the environment from a ticket key. Return a sanitized source locator for each response-local row reference alongside the result in the host’s citation view.
 
+### Automatic example
+
+For a separate synthetic PLAN request `run-43`, the question is how to group a development test summary. The trusted host verifies intent `report.grouping`, workspace `demo`, ticket `TEST-1234`, decision `D8`, repository `sample-api`, service `sample`, environment `development`, workflow `test-summary` and an exact operator grant for the proposal below. Assume approved policy, successful replay and a fresh corroborating row. These identifiers illustrate the proposed contract.
+
+```json
+{
+  "schema_version": 2,
+  "correlation_id": "run-43",
+  "ticket_key": "TEST-1234",
+  "decision_id": "D8",
+  "outcome": "AUTO_APPLY",
+  "reason_codes": ["DELEGATION_VERIFIED", "CURRENT_PROPOSAL_SUPPORTED"],
+  "recommended_answer": "Group the summary by service.",
+  "evidence_refs": ["worklog:TEST-1234:D8", "run-43:row-1"],
+  "citations": {
+    "worklog:TEST-1234:D8": "Worklog state show TEST-1234, decision D8",
+    "run-43:row-1": "Memory Ingester ticket TEST-1234, run-43 row 1"
+  },
+  "delegation": {"id": "grant-8", "version": 3, "policy_revision": "demo-2"},
+  "requires_operator_confirmation": false
+}
+```
+
+The host verifies the pending request, policy, decision and grant again before selecting the format. With no valid grant at lookup, the same eligible proposal returns `CONFIRM_REQUIRED`, a null delegation and confirmation set to true. A revocation after resolution invalidates the response. The host must never translate the outcome into a Worklog mutation.
+
 ### Resolution order
 
-Use the [specification’s ordered rules](specification.md#resolution-order) for every caller. In this example the host has verified the ticket association and the two sources describe the same test. The newer instruction contradicts the proposal. Conflict takes precedence over stale state and the unknown environment. The citation map explains the discrepancy without authorizing a target.
+Use the [specification’s ordered rules](specification.md#resolution-order) for every caller. In the D7 example the host has verified the ticket association and the two sources describe the same test. The newer instruction contradicts the proposal. Conflict takes precedence over stale state and the unknown environment. The citation map explains the discrepancy without authorizing a target.
 
 ## Documentation alignment
 
@@ -98,10 +128,10 @@ The [design](design.md) defines operator interaction and the [architecture](arch
 
 ## Delivery and acceptance
 
-1. **Capture contracts.** Use a disposable workspace with synthetic tickets. Compare Groovy and Python state output, test an absent ticket and capture the deployed ingester’s JSON for fresh, stale, empty and mixed-source results. Verify working directories, exit codes, redaction and workspace isolation. Record launcher versions and fixture hashes.
-2. **Build the offline advisor.** Add request and response schemas, a pure resolver and fixture tests for every row above. Include prompt injection, missing provenance, duplicate IDs, wrong repository, changed state and historical production approvals. Require zero unauthorized actions and zero automatic answers.
-3. **Prove the live read path.** Run both adapters against the disposable workspace. Compare state, journal and worklog contents before and after. Test unavailable dependencies, bounded timeouts and two workspaces with the same ticket key. Require traceable citations and no cross-workspace evidence.
-4. **Pilot with Vault.** Invoke explicitly before clarification. Confirm the operator still controls the answer, the existing writer records the turn once and ticket sync remains unchanged. Measure latency, unsupported suggestions, operator corrections and useful citations. Disable the caller integration to roll back.
-5. **Decide on expansion separately.** Before reusable approvals, designate one authoritative versioned registry with reviewer identity, expiry and immediate revocation checks. Before automation, require an explicit Vault policy change and time-correct replay against approved thresholds. Until then, leave `AUTO_APPLY` unreachable.
+Follow the [implementation checklist](implementation-plan.md). The initial release requires all three answer paths.
 
-The first three stages require no upstream schema or hook changes. A later Vault skill or MCP registration, a stronger ingester provenance contract and reusable decision storage are separate proposals. Runtime compatibility, performance and the reliability of ticket attribution remain unverified.
+1. Capture Worklog, memory, Vault and grant contracts, including explicit policy gaps and synthetic delegation fixtures.
+2. Build the offline v2 resolver. Prove successful automatic selection and every disqualifying condition. Exercise time-correct replay.
+3. Verify read-only adapters, grant revocation, state races, request consumption and workspace isolation against disposable data.
+4. Pilot with Vault. Require explicit permission, accepted replay results, a successful automatic case and confirmation rollback before marking automatic integration complete.
+5. Review the initial release. If the required policy or trusted registry is unavailable, keep the host on confirmation and mark automatic rollout blocked. Broader automation and MCP integration remain separate proposals.
