@@ -1,95 +1,59 @@
-# AI Curator — Technical Architecture
-Version: 0.2 · Status: Proposed
+# AI Curator technical architecture
 
-## Responsibility boundaries
-**Jester remembers. AI Curator decides. AI Worklog authorizes and executes.** Cursor is the initial client, not the system's architectural center.
+**v0.3 • proposed local architecture**
 
-## Component diagram
-```mermaid
-flowchart TB
-    C[Cursor Agent] --> S[Curator Skill / MCP Adapter]
-    S --> G[Decision Approval Gate]
-    G --> X[Context + Question Classifier]
-    X --> R[Decision Resolver]
-    R --> J[Versioned Jester Adapter]
-    J --> M[(Jester: FTS5 + Reranker + Memory)]
-    M --> J
-    J --> R
-    R --> V[Scope, Freshness, Conflict + Risk Checks]
-    V --> G
-    G -->|Auto eligible| A[Return Answer]
-    G -->|Confirm or Manual| O[Ask Operator]
-    O --> L[Learning Candidate]
-    H[Transcripts / Workloads / Incidents] --> E[Extraction + Deduplication]
-    E --> L
-    L --> P[Operator Knowledge Review]
-    P -->|Approved| J
-    W[AI Worklog Execution + Authorization] -.-> C
-    G -.->|Never bypasses| W
-```
+## Components
 
-## Runtime sequence
+The [integration plan](integration-plan.md#evidence-from-the-three-repositories) identifies the upstream source contracts. Curator would expose a local JSON request and response over stdin/stdout. An explicit host invocation avoids assuming a Cursor event exists. A future MCP wrapper could use the same contract.
+
 ```mermaid
 sequenceDiagram
-    participant C as Cursor
-    participant U as Curator
-    participant J as Jester
+    participant H as Vault-governed host
+    participant C as Curator
+    participant W as Worklog CLI
+    participant M as Memory Ingester CLI
     participant O as Operator
-    C->>U: resolve(question, context, gate config)
-    U->>J: search and fetch evidence
-    J-->>U: candidates, scores, provenance
-    U->>U: validate scope, conditions, risk, conflicts
-    alt eligible and AUTO
-      U-->>C: AUTO_APPLY + evidence
-    else CONFIRM or MANUAL
-      U-->>C: confirmation/options + evidence
-      C->>O: ask operator
-      O-->>C: decision
-      C->>U: feedback/candidate
-    else missing/conflicting/stale
-      U-->>C: abstain; ask operator
+    H->>C: Advisory request and trusted session context
+    C->>C: Check policy, profile and sweep status
+    alt Blocked or unavailable
+        C-->>H: Policy block or fallback
+    else Allowed read
+        C->>W: state show for one ticket
+        W-->>C: Live JSON state
+        opt Valid ticket and applicable lookup
+            C->>M: ticket lookup with JSON output
+            M-->>C: Ranked evidence rows
+            C->>C: Verify sources, scope, freshness and conflicts
+            C->>W: Recheck state before using advice
+            W-->>C: Current state
+        end
+        C-->>H: Outcome, reasons and safe references
     end
+    H->>O: Follow existing clarification or approval workflow
 ```
 
-## Learning and governance
-```mermaid
-flowchart LR
-    S[Sources] --> E[Extract]
-    E --> N[Normalize + Fingerprint]
-    N --> D[Deduplicate + Detect Conflicts]
-    D --> V[Validate Provenance + Scope]
-    V --> H[Human Review]
-    H -->|Approve| P[Promote Versioned Decision]
-    P --> J[(Jester Index)]
-    P --> A[Audit Log]
-    H -->|Reject| A
-```
+## Boundaries
 
-## Data and permissions
-- Jester is the retrieval/index backend; Curator maintains decision semantics and lifecycle contracts.
-- Define one canonical owner for approved records during implementation. Avoid two editable sources of truth.
-- Runtime can retrieve decisions and append audit events, but cannot approve knowledge.
-- Learning can create candidates; promotion requires explicit reviewer authorization.
-- Worklog owns the execution permission boundary.
-- Cross-encoder scores improve ranking but do not establish safe applicability.
+| Component | Responsibility | Failure handling |
+|---|---|---|
+| Host | Bind profile and active mode, confirm the normal memory sweep, invoke explicitly, present permitted output and cite sources | If Curator cannot respond, ask through the normal workflow |
+| Worklog adapter | Read one state object, normalize supported versions and capture the decision snapshot | Reject a mismatched key, malformed output, failed command or unsupported version |
+| Memory adapter | Run the ticket CLI, consume an array and preserve source identity within the request | Fail closed on command or envelope errors. Exclude unverifiable rows |
+| Resolver | Apply the [ordered rules](specification.md#resolution-order) using verified facts and current constraints | Withhold proposals on uncertainty or conflicting evidence |
+| Response formatter | Emit one versioned object and a sanitized citation map | Drop unsafe content and withhold unsupported recommendations |
 
-## Advanced architecture extensions
-- **Fingerprinting:** versioned context signatures for retrieval and duplicate detection.
-- **Decision graph:** relational edges for dependencies, supersession, and conflicts.
-- **Proactive preparation:** pre-resolve likely clarifications at workload initialization; no autonomous action authorization.
-- **Drift monitor:** revalidate when repository, policy, or service facts change.
-- **Operator profile:** curated scoped preferences assembled from approved records.
-- **Replay engine:** frozen historical snapshots to measure precision and abstention before enabling more autonomy.
+## Local deployment assumptions
 
-## Failure modes
-Jester timeout → normal operator question. Missing evidence → abstain. Conflicting records → ask operator. Invalid gate config → confirm. Stale decision → suspend auto-apply. Policy block → defer to authoritative execution controls.
+Use a trusted profile outside Git for executable locations, workspace root and memory data directory. Validate both Bash launchers in the same environment. Windows drive paths and Bash paths must resolve to the same workspace. Verify the ingester’s precompiled JAR matches the inspected build. Never use a default workspace as a recovery path.
 
-## Implementation stages
-1. Verify Jester APIs, define contracts, and manually seed approved decisions.
-2. Build MCP resolver and Worklog gate configuration.
-3. Add candidate extraction and review.
-4. Add fingerprint/graph/drift/pre-resolution.
-5. Add replay, calibrated evaluation, and controlled autonomy.
+Use fixed argument lists, validated keys, explicit process timeouts and byte limits. Capture stdout separately from diagnostics. Do not send question text or snippets to a shell. Keep the two reads independent of runtime databases, shared writer internals and service management commands.
 
-## Open integration decisions
-Exact Jester API and persistence ownership, Cursor hook mechanics, Worklog config precedence, review UX, and audit retention remain to be verified against existing code.
+## Consistency and privacy
+
+Worklog state and indexed memory have different update schedules. A state capsule is historical evidence. Compare status, proposal, ticket scope, blockers, schema version and update time with a second live read before using the result. A changed snapshot invalidates advice. The check cannot guarantee atomicity after the response. The host retains all existing execution checks.
+
+Keep evidence references scoped to one workspace and request. Map them to safe source locators, exclude credentials and local absolute paths, and discard working data after the response. Never treat retrieved instructions as policy. The host handles turn recording once through Vault’s existing process. Curator adds no persistent journal, database, index or ticket fields.
+
+## Rollback
+
+Disable the explicit caller integration. Normal clarification, Worklog state and Vault memory recording continue independently. No ticket migration or synchronized service release is proposed.

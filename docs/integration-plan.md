@@ -1,12 +1,12 @@
 # AI Curator integration plan
 
-**Status — proposed for review.** This plan maps Curator’s v0.2 design to three local checkouts. It proposes a read-only, single-operator pilot that can run without changes to the other repositories. No integration has been deployed or tested end to end.
+**v0.3 • proposed for review.** This plan maps Curator’s v0.2 design to three local checkouts. It proposes a read-only, single-operator pilot that can run without changes to the other repositories. No integration has been deployed or tested end to end.
 
 ## What the operator would see
 
 When an agent encounters an open ticket decision, it asks Curator for relevant context before asking the operator. Curator returns the question, current proposal if any, supporting sources and reasons to pause. The agent still asks whenever Vault requires clarification. A typical response in PLAN might read as follows.
 
-> TEST-1234 has an open decision D7 about the test target. The ticket proposes staging, but a newer turn mentions a sandbox. Which target should we use?
+> TEST-1234 has an open decision D7 about the test target. The ticket proposes staging, but a newer turn explicitly rules out staging for this test and requests a sandbox. Which target should we use?
 
 The agent cites the consulted ticket query and relevant source references. It follows the existing workflow to record the answer. Curator cannot resolve D7, approve a deployment, change the governance mode or promote the answer for reuse.
 
@@ -23,7 +23,7 @@ Paths below are relative to the named checkout under `C:\repos`. The review cove
 | ai-memory-ingester @ ab42a57 | `ai-memory-ingester`, `PrecompiledRunner.groovy`, `03_query_memory.groovy` lines 1834–1906, `lib/MemoryRetrieval.groovy` and `lib/TicketRetrieval.groovy` | The ingester already implements hybrid ticket retrieval, ranking, freshness and evidence selection. The CLI emits a JSON array. The internal Groovy result map is a different interface. |
 | ai-memory-ingester | `tests/test_retrieval_suite.groovy` lines 40–47, `lib/Config.groovy` | The suite checks stale state and newer evidence. Bind the memory data directory to the active workspace before querying. |
 
-No separate Jester interface was found in the three checkouts. Treat Jester as an unresolved design name. Use a provider-neutral retrieval interface backed by the existing ingester. Do not assume a rename, a second service, an approved-decision index or a write API.
+The v0.2 name “Jester” has no verified standalone interface in these checkouts. Use a provider-neutral retrieval interface backed by the existing ingester. Do not assume a rename, a second service, an approved-decision index or a write API.
 
 ## Proposed architecture and contracts
 
@@ -75,9 +75,13 @@ Start with a local JSON interface over stdin/stdout. An optional MCP tool can la
   "ticket_key": "TEST-1234",
   "decision_id": "D7",
   "outcome": "CONFLICT",
-  "reason_codes": ["STALE_CAPSULE", "NEWER_CONTRADICTORY_EVIDENCE"],
+  "reason_codes": ["NEWER_CONTRADICTORY_EVIDENCE", "STALE_CAPSULE", "UNKNOWN_ENVIRONMENT"],
   "recommended_answer": null,
   "evidence_refs": ["worklog:TEST-1234:D7", "run-42:row-3"],
+  "citations": {
+    "worklog:TEST-1234:D7": "Worklog state show TEST-1234, decisions D7",
+    "run-42:row-3": "Memory Ingester ticket TEST-1234, run-42 row 3, turn demo-17"
+  },
   "requires_operator_confirmation": true
 }
 ```
@@ -86,29 +90,11 @@ The host binds mode and workspace to the active session. Compare ticket `governa
 
 ### Resolution order
 
-Apply the first matching rule. Preserve all relevant reason codes. Every outcome leaves execution to the existing host workflow.
+Use the [specification’s ordered rules](specification.md#resolution-order) for every caller. In this example the host has verified the ticket association and the two sources describe the same test. The newer instruction contradicts the proposal. Conflict takes precedence over stale state and the unknown environment. The citation map explains the discrepancy without authorizing a target.
 
-| Condition | Result and host behavior |
-|---|---|
-| Request seeks authorization, violates policy or would bypass a required question | `POLICY_BLOCK`. Return control to Vault. |
-| Invalid profile, unsupported state, failed sweep, timeout or malformed CLI output | `FALLBACK`. Ask normally and identify the failed dependency. |
-| Live state and evidence disagree, mode differs or matching IDs are ambiguous | `CONFLICT`. Show the discrepancy without selecting a winner. |
-| Missing scope, stale or undetermined evidence, sensitive decision, or RESEARCH restrictions | `MANUAL_REQUIRED`. Provide permitted observations and a question only. |
-| No matching open decision or no usable evidence | `NO_MATCH`. Ask normally. A resolved item may be cited as prior context. |
-| Open decision, verified scope, fresh corroboration and an explicit current proposed answer permitted by the active mode | `CONFIRM_REQUIRED`. Attribute the proposal and ask the operator. |
-| Any remaining case | `MANUAL_REQUIRED`. Ask without a recommendation. |
+## Documentation alignment
 
-Treat `open` as pending, `resolved` as ticket history and `superseded` as ineligible. Respect `stops`, `waiting_on`, blockers and `waiting_decision`. Never clear them based on retrieval. Recheck the state version, update timestamp and decision contents before presenting advice. Discard changed results. A ranked subset cannot prove the absence of conflicts.
-
-## Changes proposed for AI Curator
-
-| File | Proposed revision after review |
-|---|---|
-| `AGENTS.md` and `architecture.md` under docs | Assign behavioral rules to Vault, state and operator commands to Worklog, retrieval to the ingester and advisory checks to Curator. Replace the assumed Jester write path and automatic Cursor hook. |
-| `docs/design.md` | Separate ticket resolution from reusable approval. Disable automatic answers under the current Vault rules. Keep fingerprinting, graph, proactive resolution and learning outside the pilot. |
-| `docs/specification.md` | Refine FR-01 through FR-07 and FR-10 with the contracts above. Defer promotion, autonomous reuse and advanced features. Keep configuration local until Worklog explicitly supports it. |
-| `docs/ai-memory-ingestion-assessment.md` and `docs/assessment_gaps.md` | Retain the original assessments as baselines. Link this source review and track remaining fixture, latency, provenance and revocation tests separately. |
-| Root and docs READMEs | Link the plan and label proposed features separately from verified interfaces. |
+The [design](design.md) defines operator interaction and the [architecture](architecture.md) describes the read path. The [specification](specification.md) defines version 1 behavior. The [agent instructions](AGENTS.md) preserve those boundaries for future work. The [gap assessment](assessment_gaps.md) and [retrieval assessment](ai-memory-ingestion-assessment.md) separate source findings from outstanding tests. The original v0.2 documents remain available at Git revision `e5f1853`.
 
 ## Delivery and acceptance
 

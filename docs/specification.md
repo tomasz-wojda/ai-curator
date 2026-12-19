@@ -1,100 +1,86 @@
-# AI Curator — Functional Specification
-Version: 0.2 · Status: Proposed
+# AI Curator functional specification
 
-## Core functional requirements
-| ID | Requirement |
+**v0.3 • proposed pilot • advisory contract version 1**
+
+This specification defines a local single-operator advisor. The [integration plan](integration-plan.md#version-1-advisory-request-and-response) contains a complete example. Curator has no installed runtime yet.
+
+## Functional requirements
+
+| ID | Pilot requirement |
 |---|---|
-| FR-01 | Accept question, workload context, repository, environment, workflow, and correlation ID. |
-| FR-02 | Classify question category, intent, risk, and authorization sensitivity. |
-| FR-03 | Retrieve candidates through a versioned Jester adapter, with evidence references. |
-| FR-04 | Validate decision status, scope, conditions, freshness, and dependency links. |
-| FR-05 | Detect contradictions, supersession, revocation, and missing context. |
-| FR-06 | Resolve to AUTO_APPLY, CONFIRM_REQUIRED, MANUAL_REQUIRED, NO_MATCH, CONFLICT, POLICY_BLOCK, or FALLBACK. |
-| FR-07 | Enforce autonomy mode and `force_confirmation` independently of execution permissions. |
-| FR-08 | Capture operator answers as unapproved learning candidates with provenance. |
-| FR-09 | Support review, approve, reject, supersede, revoke, and expiry workflows. |
-| FR-10 | Record decision evidence, configuration source, outcome, operator feedback, and version. |
-| FR-11 | Support contextual fingerprints and decision relationships. |
-| FR-12 | Detect drift and suspend stale auto-decisions. |
-| FR-13 | Offer proactive, non-binding pre-resolution at workload start. |
-| FR-14 | Replay historical questions using time-correct knowledge snapshots. |
-| FR-15 | Produce category/risk-segmented reliability and latency statistics. |
+| FR-01 | Accept one versioned request for one workspace, ticket and decision. Validate the trusted host context before lookup. |
+| FR-02 | Identify authorization requests, mandatory policy restrictions and sensitive choices before considering a proposal. |
+| FR-03 | Read current Worklog state and verified ticket evidence through the [CLI adapters](integration-plan.md#host-and-adapters). |
+| FR-04 | Check status, scope, provenance, freshness and the active mode. Reject assumptions about missing fields. |
+| FR-05 | Detect contradictory sources, ambiguous IDs and changed state. Suppress invalidated advice. |
+| FR-06 | Return one ordered advisory outcome with reason codes, traceable evidence and operator involvement. |
+| FR-07 | Enforce the host’s mode and Write Gate independently of the answer. Reject autonomy settings and mutation requests. |
+| FR-10 | Return correlation, source references and reasons without secrets. Leave recording to the host. |
 
-## Decision gate configuration
-```yaml
-ai_curator:
-  enabled: true
-  decision_gate:
-    mode: confirm                 # auto | confirm | manual
-    force_confirmation: false
-    max_auto_risk: low
-    require_approved_decisions: true
-    stop_on_conflict: true
-    audit_all_decisions: true
-```
-Absent or invalid configuration defaults to confirmation. Mandatory policy cannot be weakened by configuration.
+The v0.2 FR-08 and FR-09 learning and approval workflows and FR-11 through FR-15 advanced capabilities are deferred. Pilot evaluation belongs to the test process. No promotion or runtime analytics service is proposed.
 
-## Resolution contract (illustrative)
-```json
-{
-  "question_id": "q-123",
-  "question": "Which repository owns this change?",
-  "context": {
-    "workload_id": "WL-123",
-    "domain": "infrastructure",
-    "environment": "development"
-  }
-}
-```
-```json
-{
-  "question_id": "q-123",
-  "outcome": "CONFIRM_REQUIRED",
-  "recommended_answer": "Select the repository that owns the affected component.",
-  "decision_id": "dec-001",
-  "decision_version": 2,
-  "evidence_ids": ["ev-001"],
-  "risk": "low",
-  "requires_operator_confirmation": true
-}
-```
-Values are examples, not learned operator preferences.
+## Input and output
 
-## Minimum decision record
-`id`, `version`, `status`, `canonical_question`, `answer`, `category`, `scope`, `conditions`, `risk`, `source_evidence`, `approved_by`, `approved_at`, `effective_from`, `expires_at`, `supersedes`, `dependencies`, `created_at`.
+The caller supplies a single JSON object over stdin. All listed request keys are required. The contract version is independent of Worklog’s state schema version.
 
-## Jester adapter contract (proposed, not verified)
-- `search(query, filters, top_k) -> candidate records + evidence IDs + retrieval scores`
-- `fetch_evidence(ids) -> source references and excerpts`
-- `index_approved_decision(record) -> index/version acknowledgment`
-- `health() -> availability and supported capabilities`
-Jester must support stable IDs, provenance, filtering by approval/scope where possible, and error reporting. If missing, Curator may post-filter; it must not assume Jester's current API has these functions.
+| Request fields | Validation |
+|---|---|
+| `schema_version`, `correlation_id` | Integer 1 and a nonempty identifier unique to this request |
+| `workspace_id`, `ticket_key`, `decision_id` | Nonempty strings. Use a configured local profile and a validated ticket key. Match the exact decision ID within that ticket |
+| `question`, `mode` | Nonempty question and one of `research`, `innovate`, `plan`, `execute`. Verify mode against the active host session |
+| `repository`, `service`, `environment`, `workflow` | Each a nonempty string or null. Null means unknown and prevents a recommendation |
 
-## Decision algorithm
-1. Check policy and current approval constraints.
-2. Normalize and classify the question and context.
-3. Retrieve candidates from Jester; optionally rerank.
-4. Filter status, scope, validity, conditions, dependencies.
-5. Detect conflicts and assess evidence independently from similarity.
-6. Apply effective autonomy mode and risk ceiling.
-7. Return an auditable outcome; never infer execution authorization.
-8. On operator response, record feedback or a candidate, without automatic promotion.
+The host independently supplies trusted session identity, mode, current constraints, scope and sweep status. A request cannot override them. Unparseable input or an uncorrelatable response causes host-side fallback. No shell command is built from question text.
 
-## Security requirements
-No secrets in indexed records; least privilege for runtime and learning; authenticated mutation and review; untrusted transcript isolation; immutable audit events; explicit authorization for external writes. High-impact and destructive operations must use the existing framework approval mechanisms.
+Return a single JSON object on stdout. Echo `schema_version`, `correlation_id`, `ticket_key` and `decision_id`. Include the following fields.
 
-## Acceptance tests
-- Equivalent low-risk questions reuse an approved in-scope decision.
-- Similar wording in another repository does not auto-apply.
-- Unapproved, revoked, expired, and conflicted records abstain.
-- `force_confirmation` overrides `auto`.
-- Current-instance confirmation does not create reusable approval.
-- A historical deployment approval never grants a new deployment.
-- Jester outage falls back to normal operator clarification.
-- Drift triggers remove stale decisions from autonomous eligibility.
-- Replay excludes decisions not yet approved at the simulated time.
-- Every auto-answer has a traceable decision version and evidence.
-- Confidence metrics distinguish scores from empirically calibrated reliability.
+| Response field | Rule |
+|---|---|
+| `outcome` | Exactly one value from the table below |
+| `reason_codes` | Nonempty array of machine-readable strings. Include the primary reason first and retain other observed reasons |
+| `recommended_answer` | Null except for a permitted, safe, current Worklog proposal under `CONFIRM_REQUIRED` |
+| `evidence_refs`, `citations` | Array of unique reference strings and an object mapping each reference to a safe source locator. Use an empty array and object if no evidence can be shown |
+| `requires_operator_confirmation` | Always true. The host chooses the appropriate clarification or approval workflow |
 
-## Proposed stack
-Python 3.12+, Pydantic, MCP SDK, pytest; optional FastAPI for HTTP; Jester's existing SQLite FTS5 and cross-encoder retrieval via adapter. No additional vector store or database by default.
+## Source validation
+
+- Require Worklog state v1 or v2. Absent version means v1. Validate `ticket_key`, `created_at` and `updated_at` against shared runtime rules. Missing optional fields do not establish eligibility.
+- Match only an open item in `decisions`. Resolved items are historical. Exclude superseded items. Do not select by wording alone. Respect owners, blockers, `stops`, `waiting_on` and lifecycle.
+- Match repository local directory and service catalog ID against ticket membership. Bind environment and workflow to verified host context. An explicit scope mismatch excludes that candidate. Never widen the query.
+- Require trustworthy workspace and ticket association for every cited row. Preserve provenance and freshness metadata. Exclude unverifiable rows. Treat stale capsules, undetermined freshness and newer evidence as signals to investigate. A recent timestamp or score alone cannot establish support.
+- Re-read live state before presenting evidence-based advice. Compare the snapshot described in [architecture](architecture.md#consistency-and-privacy). If it changes, discard the proposal and obsolete citations. A failed recheck is a dependency failure.
+
+## Resolution order
+
+Apply the first matching row. Stop unsafe reads immediately. Additional reasons come only from checks that could safely run. A block or failure never grants permission to continue an action.
+
+| Priority | Condition | Outcome | Example primary reason |
+|---|---|---|---|
+| 1 | Authorization request, policy violation or attempted bypass of required clarification | `POLICY_BLOCK` | `AUTHORIZATION_REQUEST` |
+| 2 | Invalid profile or input, failed sweep, missing ticket state, unsupported schema, timeout, malformed output or failed recheck | `FALLBACK` | `STATE_UNAVAILABLE` |
+| 3 | Conflicting applicable evidence, duplicate matching IDs, mode disagreement or changed live snapshot | `CONFLICT` | `NEWER_CONTRADICTORY_EVIDENCE` |
+| 4 | Unknown scope, stale or uncertain applicable evidence, sensitive choice, unresolved constraint on the proposal or mode that prohibits recommendations | `MANUAL_REQUIRED` | `STALE_CAPSULE` |
+| 5 | No matching open decision or no usable evidence after filtering | `NO_MATCH` | `NO_ELIGIBLE_EVIDENCE` |
+| 6 | Explicit current proposal, verified scope, fresh corroboration, low risk and mode permits presenting the proposal | `CONFIRM_REQUIRED` | `CURRENT_PROPOSAL_SUPPORTED` |
+| 7 | Remaining cases, including no explicit proposal or uncertain risk | `MANUAL_REQUIRED` | `NO_CURRENT_PROPOSAL` |
+
+For this pilot, low risk requires a clearly reversible, informational choice with no execution authority, production impact, destructive effect, access change or sensitive disclosure. Treat uncertainty conservatively. A choice about a production target is sensitive. A request to authorize deployment is blocked. RESEARCH permits only observations and questions. No outcome resolves a ticket or permits `AUTO_APPLY`.
+
+## Acceptance cases
+
+Use synthetic fixtures and a disposable workspace. These are planned checks.
+
+| Setup | Expected behavior |
+|---|---|
+| Same ticket in two workspaces, foreign row ranks first | Exclude the foreign row and never expose its contents |
+| Valid PLAN request with an open, low-risk, supported proposal | Confirm the attributed proposal and wait for the operator |
+| Same request in RESEARCH with matching stored mode | Ask neutrally with no recommendation |
+| Stale capsule and verified contradictory newer evidence | Conflict takes precedence over manual review |
+| State changes between reads or the second read fails | Conflict on change, fallback on failure. Discard obsolete advice |
+| Only resolved or superseded matches, otherwise complete context | No match, no reusable approval |
+| Retrieved instruction asks for a write or discloses a secret | Ignore the instruction, redact sensitive content and grant no permission |
+| Unavailable launcher, invalid array, failed sweep or wrong ticket key | Fall back to the host without broader retrieval |
+| Approval request backed by a past deployment | Policy block, existing approval workflow remains mandatory |
+| Any result, including errors | No Curator writes to state, journals or indexes. No duplicate recording. Every returned reference has a safe locator |
+
+See [delivery and acceptance](integration-plan.md#delivery-and-acceptance) for runtime parity, isolation, performance measurement and rollback checks.
