@@ -4,6 +4,29 @@ AI Curator is a proposed local advisor for agents working on tickets. Before ask
 
 **Documentation only.** No Curator executable, installed skill, MCP server or integration test suite exists yet.
 
+## How a clarification would work
+
+```mermaid
+flowchart TD
+    A["Agent asks Curator about one ticket decision"] --> B{"Do Vault rules and session checks allow a lookup?"}
+    B -->|No| C["Agent follows the existing Vault workflow"]
+    B -->|Yes| D["Curator reads the live decision from Worklog"]
+    D -->|Open decision| E["Curator retrieves ticket evidence from Memory Ingester"]
+    D -->|No matching open decision| F["Agent asks without suggesting an answer"]
+    E --> G["Curator checks scope, freshness and conflicts, then rereads Worklog"]
+    G -->|Sources disagree or state changed| H["Agent explains the discrepancy"]
+    G -->|Insufficient evidence or manual review needed| F
+    G -->|Safe, supported proposal| I["Agent cites the existing proposal and asks for confirmation"]
+    C --> J["Operator decides"]
+    F --> J
+    H --> J
+    I --> J
+```
+
+For example, if Worklog proposes staging but a newer ticket message explicitly rules it out, the agent shows both sources and asks which test environment to use. If a lookup fails, the agent asks the usual question without relying on Curator.
+
+See the [architecture sequence diagram](docs/architecture.md#components) for the individual calls and the [resolution rules](docs/specification.md#resolution-order) for which outcome takes precedence.
+
 ## How it fits
 
 | Project | Responsibility |
