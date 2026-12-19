@@ -1,27 +1,21 @@
-# AI Curator
+# AI Curator documentation
 
-AI Curator is a harness-independent decision intelligence layer for answering recurring agent clarification questions using approved operator decisions and evidence retrieved through Jester.
+**Proposed v0.3 • local, single-operator, read-only pilot**
 
-**Principle:** Jester remembers; AI Curator decides; the existing worklog framework authorizes and executes.
+Start with the [integration plan](integration-plan.md) for the inspected revisions, example exchange and rollout. The [functional specification](specification.md) defines the proposed pilot behavior. The host’s active Vault rules and operator instructions remain authoritative.
 
-## Scope
-- Cursor-first MCP integration, reusable by other agents.
-- Three decision modes: `auto`, `confirm`, `manual`.
-- Approval of an answer for a single task is separate from approval as reusable knowledge.
-- Conservative abstention on conflicts, stale context, missing evidence, or policy restrictions.
+| Document | Use it to answer |
+|---|---|
+| [Design](design.md) | When should the agent present a proposal or ask an open question? |
+| [Architecture](architecture.md) | Where do the trust boundaries, adapters and failure paths sit? |
+| [Specification](specification.md) | Which fields, outcomes and acceptance cases must a caller handle? |
+| [Integration plan](integration-plan.md) | What exists upstream and how would we verify the integration? |
+| [Memory Ingester assessment](ai-memory-ingestion-assessment.md) | Which retrieval capabilities have source evidence and which still need tests? |
+| [Gap assessment](assessment_gaps.md) | Which earlier gaps are addressed in the design and which still block rollout? |
+| [Agent instructions](AGENTS.md) | Which constraints apply to future changes? |
 
-## Documentation
-- [Design](design.md): concepts, lifecycle, innovations, and roadmap.
-- [Specification](specification.md): functional requirements and acceptance criteria.
-- [Architecture](architecture.md): components, Mermaid diagrams, and Jester contract.
-- [Agent guidance](AGENTS.md): engineering and safety rules.
+## Pilot boundaries
 
-## Roadmap
-1. Manually approved decisions and Jester adapter.
-2. Cursor MCP resolver and approval gate.
-3. Historical extraction and human-reviewed promotion.
-4. Fingerprinting, decision graph, drift detection, proactive clarification prevention.
-5. Historical replay, calibration, and carefully scoped autonomy.
+The initial caller would explicitly request advice for one ticket and decision. Worklog supplies live state. Memory Ingester supplies historical context. The caller asks the operator and follows existing Vault procedures. No automatic answer, background hook, knowledge promotion or upstream change is required.
 
-## Status
-Design baseline only. No runtime, integration, or working approval interface is implemented. Jester's actual API must be inspected before implementation.
+The [delivery stages](integration-plan.md#delivery-and-acceptance) begin with synthetic contract fixtures. Runtime compatibility and performance remain unverified. The original v0.2 design and assessments are preserved in Git at `e5f1853`.

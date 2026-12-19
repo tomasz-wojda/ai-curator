@@ -1,84 +1,44 @@
-# AI Memory Ingestion — Suitability Assessment for AI Curator
+# AI Memory Ingester suitability assessment
 
-## Purpose and evidence status
-Evaluate the **existing, separate AI Memory Ingestion repository** against AI Curator's requirements and Jester's emerging retrieval responsibilities. This is an **assessment protocol, not a completed repository audit**. No code, tests, or live interfaces have yet been inspected.
+**v0.3 • source review complete for the pilot path • runtime evaluation pending**
 
-## Candidate architectures
-A. AI Memory Ingestion prepares content → Jester indexes/retrieves → Curator evaluates decisions.
-B. AI Memory Ingestion supplies both ingestion and retrieval → Curator uses an adapter, if its capabilities are sufficient.
-C. Split responsibilities differently after inspecting existing code. Avoid duplicate storage/indexing and unjustified coupling.
+The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed advisory pilot. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
-## Inspection procedure
-1. Inventory repository tree, README, dependency manifests, CLI/API entry points, schema and tests.
-2. Trace ingestion end to end: input → parsing/OCR → normalization → chunking → metadata → persistence.
-3. Trace retrieval if present: FTS5 queries, filters, cross-encoder reranking, semantic/vector features, ranking fusion and source provenance.
-4. Inspect dataset boundaries, incremental updates, deduplication, versioning, deletion, access controls and error handling.
-5. Compare actual interfaces against Curator's decision record and Jester adapter requirements.
-6. Execute reproducible fixture-based tests and measure latency, correctness, and failure behavior.
-7. Record evidence with file paths, line references, commands, environment and observed output; do not infer functionality from names alone.
+## Recommendation
 
-## Weighted scorecard (100 points)
-| Category | Weight | What to verify |
-|---|---:|---|
-| Ingestion correctness and provenance | 20 | Source fidelity, chapter/workload origin, metadata, idempotency |
-| Retrieval relevance and filtering | 20 | FTS5, reranking, scope filters, negative cases |
-| Curator decision compatibility | 20 | Structured decisions, validity, conflicts, lifecycle, adapter fit |
-| Reliability and maintainability | 15 | Tests, migrations, error recovery, observability |
-| Security and governance | 15 | ACLs, secrets, retention, approval boundary |
-| Performance and scalability | 10 | p50/p95 latency, corpus growth, update cost |
-| **Total** | **100** | |
+Use the existing ticket CLI for a disposable integration trial. The ingester already assembles ticket evidence and computes freshness. Avoid a second index, retrieval service or Curator reranker. The primary open question is whether each returned row can be reliably attributed to the requested workspace and ticket.
 
-Score each category from 0 to its weight using verified evidence; report unknowns as **not evaluated**, not zero. Publish both verified score and assessment coverage. Do not issue a confident verdict with material unknowns.
+## Compatibility matrix
 
-## Compatibility matrix template
-| Capability | Evidence | Status | Gap | Owner | Action |
-|---|---|---|---|---|---|
-| Structured ingestion output | Not inspected | UNKNOWN | TBD | Ingestion | Inspect |
-| Provenance and source locations | Not inspected | UNKNOWN | TBD | Ingestion | Inspect |
-| Context-filtered retrieval | Not inspected | UNKNOWN | TBD | Jester / Ingestion | Compare |
-| Cross-encoder reranking | Not inspected | UNKNOWN | TBD | Jester / Ingestion | Benchmark |
-| Decision status/expiry/revocation | Not inspected | UNKNOWN | TBD | Curator / memory owner | Define contract |
-| Approved decision write interface | Not inspected | UNKNOWN | TBD | Jester / Curator | Decide ownership |
-| Authorization isolation | Not inspected | UNKNOWN | TBD | AI Worklog | Verify |
+All paths in this table are relative to the ingester checkout. Source evidence describes intended behavior. Tests listed here were inspected without execution.
 
-Use statuses `PASS`, `PARTIAL`, `FAIL`, `UNKNOWN`, `NOT_APPLICABLE`.
+| Capability | Source evidence | Pilot assessment |
+|---|---|---|
+| Ticket command | `ai-memory-ingester`, `PrecompiledRunner.groovy`, `03_query_memory.groovy` | Ticket dispatch exists. Verify installed JAR parity and Bash path handling on the target machine |
+| Historical retrieval | `lib/TicketRetrieval.groovy`, `lib/MemoryRetrieval.groovy` | Ticket state, authoritative worklogs, turns and additional evidence feed ranking. A bounded result cannot establish completeness |
+| Freshness | `lib/TicketFreshness.groovy`, `tests/test_retrieval_suite.groovy` | Stale capsules and newer evidence have explicit handling. Compare with current Worklog state before use |
+| Provenance | `03_query_memory.groovy` functions `toJsonRow`, `ticketJsonRow`, `enhancedJsonFields` | Database, path, row ID and timing fields are available. No guaranteed dedicated ticket key in every output row |
+| Workspace isolation | `lib/Config.groovy` | Workspace root and data directory can be selected separately. Verify their association in a trusted profile |
+| Journal and indexing | `08_record_event.groovy`, `07_sweep_memory.groovy` | Existing mechanisms remain under host governance. Neither operation belongs in the advisor |
+| Reusable approval and revocation | No verified approval registry in the inspected ticket path | Outside pilot scope. Historical answers cannot authorize reuse |
 
-## Integration test plan
-- Ingest a fixture with two similar decisions for different services; retrieve only the scoped match.
-- Preserve source document, chapter or workload reference through ingest and search.
-- Re-ingest unchanged input; verify idempotency.
-- Update and revoke a record; verify stale decisions are excluded.
-- Inject conflicting and expired decisions; Curator must abstain.
-- Simulate retrieval outage, malformed metadata and access denial.
-- Benchmark p50/p95 retrieval and end-to-end decision latency with corpus sizes documented.
-- Replay historical questions using time-appropriate evidence; report precision, false applications, abstentions and overrides.
+## Retrieval contract
 
-## Risk matrix
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| Scope leakage across services/environments | Unknown | High | Typed metadata filters and negative tests |
-| Missing provenance | Unknown | High | Mandatory source IDs and integrity checks |
-| Duplicate indexing/retrieval in two projects | Medium (hypothesis) | Medium | Inventory and choose single owner |
-| Stale decisions applied | Unknown | High | Version, expiry, revocation, conflict checks |
-| Incorrect confidence interpretation | Medium (hypothesis) | High | Calibrate against replay; separate retrieval and decision scores |
-| Ingestion of secrets into searchable memory | Unknown | High | Redaction, ACLs, retention review |
+Use the [host and adapter instructions](integration-plan.md#host-and-adapters). The pilot requests `ticket <KEY> --limit 20 --json` without conversational search terms. The CLI returns an array of snippets and metadata. The internal result map and budget-packed context command have different semantics. Do not silently substitute generic search, a resume digest or another dataset.
 
-Likelihoods are preliminary hypotheses, not findings.
+Preserve origin, path, ID, pool, authority, timestamps and freshness when available. Resolve a safe locator within the current request. Exclude rows with ambiguous source identity, unverified ticket membership or unsafe content. If no rows survive, use the [resolution order](specification.md#resolution-order). Never treat a high score or a source label as approval.
 
-## Remediation priorities
-**P0:** Evidence provenance, scope isolation, approved-vs-observed distinction, safe failure and authorization boundaries.
-**P1:** Stable adapter contracts, update/revocation behavior, ranking evaluation and integration tests.
-**P2:** Decision fingerprints, drift monitoring, graph relationships, proactive clarification and historical replay tooling.
+## Verification protocol
 
-## Verdict rubric
-- **READY FOR INTEGRATION:** Critical checks pass, contracts verified, tests and performance acceptable, no blocking gaps.
-- **SUITABLE WITH MODIFICATIONS:** Core components reusable; specific, bounded P0/P1 changes identified.
-- **SUBSTANTIAL REDESIGN REQUIRED:** Fundamental integrity, boundary or interface problems prevent safe reuse.
+1. Build synthetic fixtures for two workspaces with the same ticket key, two services with similar questions and an unrelated ticket. Include known source locations and expected exclusions.
+2. Run the existing host synchronization process separately. Capture the launcher revision, JAR identity, environment, corpus size and sanitized CLI output.
+3. Compare fresh and stale worklogs, a newer contradictory turn, a missing capsule and an empty result. Check retained evidence against live Worklog state and expected citations.
+4. Repeat after reindexing in the disposable workspace. Ensure previous row IDs cannot silently resolve to a different source. Test denied access, malformed JSON, timeouts and injected instructions.
+5. Check for cross-workspace disclosure and unexpected changes to journals, ticket state and indexes. Record retrieval and end-to-end p50 and p95 latency, citation accuracy and inappropriate suggestions.
+6. If attribution cannot be verified, keep affected rows excluded and propose explicit ticket identity in the upstream JSON contract. Do not widen retrieval to compensate.
 
-**Current verdict: NOT ASSESSED.** Requires repository access and test execution.
+## Assessment record
 
-## Evidence capture template
-For each claim record: requirement ID, repo commit, file:line or command, observed result, test fixture, PASS/PARTIAL/FAIL, risk, proposed change, owner and estimated effort.
+Retain the original weighting for future comparison. Ingestion and provenance, retrieval relevance, and decision compatibility each carry 20 points. Reliability and governance each carry 15 points. Performance carries 10 points. Record evidence, fixture, revision, observed output, status, owner and corrective action per check. Report coverage separately and leave unevaluated categories unscored.
 
-## Open questions
-Repository path and revision; output schema; Jester's implemented features versus roadmap; whether cross-encoders live in Jester or ingestion; ownership of approved decision persistence; dataset access and deletion semantics.
+No numerical score or production-readiness verdict is justified by this source review. Approval storage, deletion and revocation guarantees require a separate evaluation before any learning or autonomy proposal.
