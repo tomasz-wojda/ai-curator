@@ -1,6 +1,6 @@
 # AI Curator phased implementation plan
 
-**Status — proposed, documentation only.** All checks remain pending. Phase 0 addresses the [v0.5 readiness assessment](assessment_gaps_v0.5.md) at `9b46487`. Phases 1–5 deliver and evaluate the [v0.6 runtime design](runtime-architecture.md).
+**Status — proposed, documentation only.** All checks remain pending. Phase 0 addresses the [v0.5 readiness assessment](assessment_gaps_v0.5.md) at `113cd91`. Phases 1–5 deliver and evaluate the [v0.6 runtime design](runtime-architecture.md).
 
 ## Scope and completion rules
 

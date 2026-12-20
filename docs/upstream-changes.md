@@ -1,6 +1,6 @@
 # Upstream changes for goal-oriented ticket resolution
 
-**Status — proposed v0.6, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `a0830fc` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
+**Status — proposed v0.6, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `7e66a14` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
 
 ## v0.6 compatibility decisions
 

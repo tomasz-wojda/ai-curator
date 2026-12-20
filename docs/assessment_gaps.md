@@ -4,7 +4,7 @@
 
 The [integration plan](integration-plan.md) addresses the earlier ambiguity about system ownership. The pilot now has a proposed goal loop, a scoped decision path and a legacy ticket path. Its main unresolved risks are evidence attribution, consistency between live and indexed state, and runtime compatibility.
 
-The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `e5f1853` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
+The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `3098fd9` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
 
 ## v0.5 finding disposition
 

@@ -212,7 +212,7 @@ Use the [specification’s ordered rules](specification.md#resolution-order) for
 
 ## Documentation alignment
 
-The [design](design.md) defines operator interaction and the [architecture](architecture.md) describes the read path. The [specification](specification.md) defines version 1 behavior. The [agent instructions](AGENTS.md) preserve those boundaries for future work. The [gap assessment](assessment_gaps.md) and [retrieval assessment](ai-memory-ingestion-assessment.md) separate source findings from outstanding tests. The original v0.2 documents remain available at Git revision `e5f1853`.
+The [design](design.md) defines operator interaction and the [architecture](architecture.md) describes the read path. The [specification](specification.md) defines version 1 behavior. The [agent instructions](AGENTS.md) preserve those boundaries for future work. The [gap assessment](assessment_gaps.md) and [retrieval assessment](ai-memory-ingestion-assessment.md) separate source findings from outstanding tests. The original v0.2 documents remain available at Git revision `3098fd9`.
 
 ## Delivery and acceptance
 

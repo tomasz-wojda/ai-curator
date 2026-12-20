@@ -2,7 +2,7 @@
 
 **v0.6 • source review of the ticket path • runtime evaluation pending**
 
-The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
+The original assessment protocol is preserved in AI Curator revision `3098fd9`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
 ## Recommendation
 

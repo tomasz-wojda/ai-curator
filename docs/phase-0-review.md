@@ -8,7 +8,7 @@ This is an independent static review against the [Phase 0 criteria](implementati
 
 | Repository | Revision | Material reviewed |
 |---|---|---|
-| ai-curator | `210597f` | Both READMEs, AGENTS, specification, design, architecture, runtime architecture, goal lifecycle, execution semantics, delegation registry, evidence model, capability catalog, operations, integration and implementation plans, upstream changes, integration drift, gap and memory assessments |
+| ai-curator | `4d903a7` | Both READMEs, AGENTS, specification, design, architecture, runtime architecture, goal lifecycle, execution semantics, delegation registry, evidence model, capability catalog, operations, integration and implementation plans, upstream changes, integration drift, gap and memory assessments |
 | ai-vault | `8ba9b3e` | Developer protocol, cross-skill rules, Cursor harness and journal contract |
 | ai-worklog-framework | `dfdf040` | Ticket schema, shared contract, Groovy state, reconciliation and delivery commands, Python state persistence |
 | ai-memory-ingester | `ab42a57` | Query entry point, configuration, ticket and memory retrieval, fusion, keys, journal and retrieval tests |

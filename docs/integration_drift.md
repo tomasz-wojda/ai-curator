@@ -2,7 +2,7 @@
 
 ## v0.6 — Architecture and contract stabilization
 
-**Baseline** — `9b46487` preserved the [v0.5 pre-implementation assessment](assessment_gaps_v0.5.md). The [current register](assessment_gaps.md#v05-finding-disposition) maps its ten P0 findings, five P1 findings, six inconsistencies and remaining recommendations to proposed decisions and pending tests. This is a documentation revision. No upstream defect, runtime capability or authorization has been verified by this change.
+**Baseline** — `113cd91` preserved the [v0.5 pre-implementation assessment](assessment_gaps_v0.5.md). The [current register](assessment_gaps.md#v05-finding-disposition) maps its ten P0 findings, five P1 findings, six inconsistencies and remaining recommendations to proposed decisions and pending tests. This is a documentation revision. No upstream defect, runtime capability or authorization has been verified by this change.
 
 ### Decisions that supersede v0.5
 
@@ -41,7 +41,7 @@ Live rollout still depends on host permissions, storage isolation, a working ada
 
 ## v0.5 — Goal-oriented autonomous ticket resolution
 
-**Baseline** — `84997b5` captured the [operator’s vision](ai-curator.md). The vision stays verbatim. This entry records the documentation changes proposed against that baseline. No release, live permission, installed scheduler or completed test is implied. Earlier sections describe historical constraints.
+**Baseline** — `4d7a001` captured the [operator’s vision](ai-curator.md). The vision stays verbatim. This entry records the documentation changes proposed against that baseline. No release, live permission, installed scheduler or completed test is implied. Earlier sections describe historical constraints.
 
 ### Why the unit of work changed
 
@@ -88,7 +88,7 @@ To roll back, stop dispatch, cancel pending wakeups, invalidate unconsumed resul
 
 ## v0.4 — Automatic resolution in the initial release
 
-**Baseline** — `dfe9e95` includes the v0.3 alignment, implementation plan and original README diagram. An interim working-tree diagram described automatic selection as future work. This revision makes it a required first-release behavior. The [specification](specification.md#automatic-eligibility) and [implementation plan](implementation-plan.md) define current requirements. The v0.3 record and its nine original diffs below are historical.
+**Baseline** — `bac0227` includes the v0.3 alignment, implementation plan and original README diagram. An interim working-tree diagram described automatic selection as future work. This revision makes it a required first-release behavior. The [specification](specification.md#automatic-eligibility) and [implementation plan](implementation-plan.md) define current requirements. The v0.3 record and its nine original diffs below are historical.
 
 **Reason for change.** The operator wants the agent to take a supported, delegated path just as it would after a direct answer. Under v0.3 every path stopped for a question. Under v0.4 a verified automatic result and an operator-confirmed result converge on the same permitted next step. Neither changes ticket state or grants permission to execute a write.
 
@@ -134,8 +134,8 @@ The largest change is who answers the question. Originally Curator could select 
 
 ## Comparison boundaries
 
-- **Original baseline** — `e5f1853e824ecdeecfd4ca4d091b4ed44b296f8f` contains the first eight files. The root README was a quoted project name.
-- **Immediate baseline** — `f91d612a06ca1cbd962b4166843eb314a3921b49` added only the ninth file, `docs/integration-plan.md`. Its first version already proposed the advisory pilot. The comparison uses that version for the plan and the unchanged original versions for the other eight files.
+- **Original baseline** — `3098fd9f01dca75fd7b1fffca486c9d8f1516c88` contains the first eight files. The root README was a quoted project name.
+- **Immediate baseline** — `be651ba34f02e639fe8c0daf9783cab0fa9e8bd3` added only the ninth file, `docs/integration-plan.md`. Its first version already proposed the advisory pilot. The comparison uses that version for the plan and the unchanged original versions for the other eight files.
 - **Target** — the nine working-tree files after alignment, before this log was added. The appendix records Git blob identities and individual changed lines. It excludes this log and future edits. The documentation version is 0.3, the proposed wire contract is version 1 and Worklog state versions are 1 and 2.
 - **Evidence limits** — source, schemas and test definitions were reviewed. No deployed launcher, live corpus, host hook, end-to-end workflow or performance measurement was validated. References to proposed behavior below describe requirements for future work.
 
@@ -252,6 +252,8 @@ The confirmed upstream interfaces describe independent reads. They offer no cros
 Before any implementation claim, verify the deployed launchers, supported state versions, trusted session binding, bounded process behavior, citation integrity, isolation and single host recording with synthetic fixtures. Future automation requires a separate governance decision. No other repository was changed in this alignment.
 
 ## Appendix — complete line changes
+
+Commit references in the displayed diffs follow the rewritten history. The index lines retain the original blob IDs. For the exact patch, run `git diff --full-index --unified=0 be651ba dcce057 -- . ":(exclude)docs/integration_drift.md"`.
 
 The nine zero-context diffs below compare the immediate baseline to the alignment snapshot. Each index line identifies the original and updated Git blobs. Hunk ranges refer to the old and new files respectively. A minus marks removed text and a plus marks added text. Unchanged lines are omitted. Git normalizes working-tree line endings. The visible token `[TRAILING-SPACE]` represents one final space on the old root README line. Restore it before applying that diff.
 
@@ -396,7 +398,7 @@ index 1ab8d5659d5a7a7158c4079a027c56efd2b78f63..ac669cb7d22e25c71a2b2dc96d0f10a2
 @@ -26,2 +21 @@ AI Curator is a harness-independent decision intelligence layer for answering re
 -## Status
 -Design baseline only. No runtime, integration, or working approval interface is implemented. Jester's actual API must be inspected before implementation.
-+The [delivery stages](integration-plan.md#delivery-and-acceptance) begin with synthetic contract fixtures. Runtime compatibility and performance remain unverified. The original v0.2 design and assessments are preserved in Git at `e5f1853`.
++The [delivery stages](integration-plan.md#delivery-and-acceptance) begin with synthetic contract fixtures. Runtime compatibility and performance remain unverified. The original v0.2 design and assessments are preserved in Git at `3098fd9`.
 ~~~~
 
 ### docs/ai-memory-ingestion-assessment.md
@@ -418,7 +420,7 @@ index 2146e72001aca9ef1a5cb4a66704ff31f4b269ba..fa8ea6b3842cafb8045bbe5cfb57c3a9
 -A. AI Memory Ingestion prepares content → Jester indexes/retrieves → Curator evaluates decisions.
 -B. AI Memory Ingestion supplies both ingestion and retrieval → Curator uses an adapter, if its capabilities are sufficient.
 -C. Split responsibilities differently after inspecting existing code. Avoid duplicate storage/indexing and unjustified coupling.
-+The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed advisory pilot. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
++The original assessment protocol is preserved in AI Curator revision `3098fd9`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed advisory pilot. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 @@ -11,8 +7 @@ C. Split responsibilities differently after inspecting existing code. Avoid dupl
 -## Inspection procedure
 -1. Inventory repository tree, README, dependency manifests, CLI/API entry points, schema and tests.
@@ -688,7 +690,7 @@ index 75e3f11842711c57e3a46ba5e0aa32bf6e1457de..6577eba023d2bef6038383aa128cef91
 +The [integration plan](integration-plan.md) addresses the earlier ambiguity about system ownership. The pilot now has a defined advisory contract. Its main unresolved risks are evidence attribution, consistency between live and indexed state, and runtime compatibility.
 @@ -7 +7 @@ The biggest gaps are decision semantics, integration contracts, knowledge owners
 -## 1. Critical gaps — P0
-+The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `e5f1853` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
++The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `3098fd9` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
 @@ -9 +9 @@ The biggest gaps are decision semantics, integration contracts, knowledge owners
 -These should be resolved before implementing the core decision resolver.
 +## P0 findings
@@ -1057,7 +1059,7 @@ index ec09d6f3b061c6f05827772f651098bde8fc1bc1..ecd29c12df24932f990575a5a30b5371
 +
 +## Documentation alignment
 +
-+The [design](design.md) defines operator interaction and the [architecture](architecture.md) describes the read path. The [specification](specification.md) defines version 1 behavior. The [agent instructions](AGENTS.md) preserve those boundaries for future work. The [gap assessment](assessment_gaps.md) and [retrieval assessment](ai-memory-ingestion-assessment.md) separate source findings from outstanding tests. The original v0.2 documents remain available at Git revision `e5f1853`.
++The [design](design.md) defines operator interaction and the [architecture](architecture.md) describes the read path. The [specification](specification.md) defines version 1 behavior. The [agent instructions](AGENTS.md) preserve those boundaries for future work. The [gap assessment](assessment_gaps.md) and [retrieval assessment](ai-memory-ingestion-assessment.md) separate source findings from outstanding tests. The original v0.2 documents remain available at Git revision `3098fd9`.
 ~~~~
 
 ### docs/specification.md

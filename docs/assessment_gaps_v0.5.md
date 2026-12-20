@@ -14,7 +14,7 @@ I reviewed the current documentation against the following repository revisions.
 
 | Repository | Revision | Assessment |
 |---|---|---|
-| AI Curator | `73185c5` | Proposed v0.5 architecture |
+| AI Curator | `a6c28f4` | Proposed v0.5 architecture |
 | AI Vault | `8ba9b3e` | Governance changes required |
 | AI Worklog Framework | `dfdf040` | Reusable foundation with integration gaps |
 | AI Memory Ingester | `ab42a57` | Reusable retrieval engine with evidence integrity gaps |
