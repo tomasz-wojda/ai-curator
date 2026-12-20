@@ -1,41 +1,68 @@
 # AI Curator
 
-AI Curator helps an agent decide when it can answer a recurring ticket question on the operator’s behalf. The proposed initial release supports **automatic resolution, confirmation and manual clarification**. It compares an open Worklog proposal with current ticket evidence and checks what the operator has delegated.
+**v0.5 proposal · documentation only**
 
-**Documentation only.** No Curator runtime or live delegation policy is installed by this project.
+Give the agent a ticket, a goal and a way to prove success. AI Curator would help it keep working through missing information, failed checks and pending decisions until it can show that the goal is met or explain exactly what still blocks it.
+
+The [product vision](docs/ai-curator.md) targets end-to-end resolution. The first demonstration is deliberately testable. An agent should be able to investigate a synthetic ticket, recover from a temporary failure and deliver a verified report without another operator prompt. Implementation and delivery work follow the same loop wherever the host already has authority.
+
+## From goal to verified result
+
+```mermaid
+flowchart TD
+    G["Operator sets goal, acceptance criteria and limits"] --> S["Host loads current ticket and prior progress"]
+    S --> C["Curator checks remaining criteria and dependencies"]
+    C --> Q{"What can advance the goal?"}
+    Q -->|Ready work| A["Host checks permission for the next step"]
+    A -->|Allowed| E["Agent performs one step and returns evidence"]
+    A -->|Approval needed| B["Hold that branch and look for independent work"]
+    E -->|Progress| C
+    E -->|Failure| R{"Safe recovery within budget?"}
+    R -->|Yes| C
+    R -->|No| B
+    Q -->|Decision gap| D{"Can evidence or a valid delegation resolve it?"}
+    D -->|Yes| A
+    D -->|No| B
+    B -->|Work remains| C
+    B -->|No safe progress| O["Send one focused escalation or wait for a scheduled retry"]
+    O -->|New facts or authorization| S
+    Q -->|All criteria appear met| V{"Fresh proof for every required result?"}
+    V -->|No| C
+    V -->|Yes| F["Report verified outcome and separate ticket status"]
+```
+
+For example, if the build service times out, the agent can inspect the repository and prepare the test inventory while it waits. It retries only within budget. If the build result remains unavailable, the final report names the missing proof instead of claiming success.
 
 ## How a clarification would work
 
 ```mermaid
 flowchart TD
-    A["Agent asks Curator about one ticket decision"] --> B{"Does Vault allow the lookup?"}
-    B -->|No| C["Follow the existing Vault workflow"]
-    B -->|Yes| D["Check Worklog, Memory Ingester evidence and live scope"]
-    D --> E{"Is there one safe, supported proposal?"}
-    E -->|No or uncertain| F["Explain any conflict and ask the operator"]
-    E -->|Yes| G{"Is automatic use enabled and explicitly delegated for this exact choice?"}
-    G -->|Yes| H["AUTO_APPLY — return the answer, grant reference and sources"]
-    H --> I{"Does the host still verify the decision, policy and grant?"}
-    I -->|Yes| J["Agent uses the selected answer for the next permitted step"]
-    I -->|No| F
-    G -->|No| K["CONFIRM_REQUIRED — show the proposal and ask"]
-    K -->|Confirmed| J
-    K -->|Declined| F
-    F -->|Operator supplies an answer| J
-    F -->|No answer| L["Stop and wait"]
+    A["Identify the decision blocking a step"] --> B{"Is it a verifiable fact?"}
+    B -->|Yes| C["Check current authoritative evidence"]
+    C -->|Verified| N["Continue to the next permission check"]
+    C -->|Uncertain| M["Investigate further or hold the branch"]
+    B -->|Choice| D{"Safe supported answer and valid delegation?"}
+    D -->|Yes| E["AUTO_APPLY after host revalidation"]
+    E -->|Still valid| N
+    E -->|Changed| M
+    D -->|Proposal only| H["Request confirmation when needed"]
+    D -->|Conflict or unknown| M
+    H -->|Confirmed| N
+    M -->|Operator supplies answer| N
 ```
 
-**Example.** An operator delegates grouping a particular test summary by service. If the current Worklog proposal matches, fresh evidence supports it and Vault permits automatic use, the agent groups the summary by service without asking again. With no valid grant, the agent asks for confirmation. Conflicting evidence calls for an open question. Failed checks return to normal clarification.
+An intermediate choice can arise before a Worklog decision exists. A separately approved workflow preference can cover several tickets. Neither a historical answer nor the goal itself permits a write, deployment or ticket transition.
 
-The initial release includes the automatic branch. Live use defaults to confirmation until the operator opts in and the [policy and replay checks](docs/implementation-plan.md#phase-4--pilot-with-vault) pass. Choosing a format cannot authorize a write, resolve a ticket or expand an approved plan.
+## Responsibilities
 
-## How it fits
-
-| Project | Responsibility |
+| Component | Role |
 |---|---|
-| ai-vault | Agent behavior, modes, Write Gate, memory synchronization and turn recording policy |
-| ai-worklog-framework | Live ticket state, decision commands and operator tooling |
-| ai-memory-ingester | Ingestion, indexing, retrieval, ranking and freshness signals |
-| ai-curator | Scope, conflict and delegation checks, answer selection and traceable outcomes |
+| Operator | Sets the goal, limits, delegated choices and exceptional decisions |
+| AI Vault | Defines modes, agent behavior and approval rules |
+| Host | Binds trusted context, stores progress, checks permissions and dispatches work |
+| AI Worklog Framework | Supplies current ticket state, verification and operational tools |
+| AI Memory Ingester | Retrieves attributable historical evidence |
+| AI Curator | Identifies gaps, proposes the next step and evaluates completion evidence |
+| Agent | Investigates, performs permitted work and returns results |
 
-Start with the [documentation guide](docs/README.md), [architecture](docs/architecture.md), [resolution rules](docs/specification.md#resolution-order) and [implementation plan](docs/implementation-plan.md).
+See the [documentation guide](docs/README.md), [goal contract](docs/specification.md#goal-contract), [implementation checklist](docs/implementation-plan.md) and [upstream requirements](docs/upstream-changes.md). No runtime or upstream integration is installed by this project.

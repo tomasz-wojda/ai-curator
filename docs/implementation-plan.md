@@ -1,24 +1,24 @@
 # AI Curator phased implementation plan
 
-**Status — proposed, documentation only.** All checklist items are pending. This plan expands the five [delivery stages](integration-plan.md#delivery-and-acceptance) for the v0.4 initial release. The previous confirmation-only baseline ends at `dfe9e95`. No runtime, test results or deployment are implied.
+**Status — proposed, documentation only.** All checklist items are pending. This plan expands the five [delivery stages](integration-plan.md#delivery-and-acceptance) for the v0.5 proposal based on the [goal-oriented vision](ai-curator.md) at `84997b5`. No implementation or deployment is claimed.
 
 ## Scope and completion rules
 
-The pilot answers one question about one decision in one ticket. It may show a safe proposal already present in Worklog. The agent must also be able to select that proposal automatically under [verified delegation](specification.md#automatic-eligibility). This first release includes a successful automatic path, a confirmation path and manual handling. Vault governs the conversation, Worklog owns ticket state, and Memory Ingester supplies historical evidence. Curator cannot change any of them.
+Deliver an L3 goal-directed loop and demonstrate a bounded L4 goal from intake to verified delivery. Preserve the v2 ticket resolver as a compatibility path. Add decision v3 for intermediate choices and explicitly scoped cross-ticket reuse. The agent performs only independently permitted actions. A confirmed answer or an automatic selection cannot authorize a write.
 
 Use the [specification](specification.md) for wire behavior and precedence, the [design](design.md) for operator interaction, and the [architecture](architecture.md) for component boundaries. The [agent instructions](AGENTS.md) apply throughout. Consult the [gap assessment](assessment_gaps.md), [retrieval assessment](ai-memory-ingestion-assessment.md) and [drift log](integration_drift.md) when a proposed shortcut would change a boundary.
 
 | Phase | Deliverable | Exit decision |
 |---|---|---|
-| 1. Capture contracts | Sanitized fixtures, compatibility matrix and expected results | Can we identify a ticket, decision and evidence safely? |
-| 2. Build the offline resolver | Versioned contract, deterministic resolver and fixture tests | Does every input produce the permitted behavior? |
-| 3. Verify live reads | Bounded CLI adapters and disposable integration tests | Can the two sources be read together without leakage or writes? |
-| 4. Pilot with Vault | Explicit host interaction, measured results and rollback drill | Can the agent safely use a delegated answer without prompting? |
+| 1. Capture contracts | Goal contracts, source fixtures and expected traces | Can we identify a ticket, decision and evidence safely? |
+| 2. Build the offline resolver | Goal scheduler, decision contracts and replay tests | Does every input produce the permitted behavior? |
+| 3. Integrate and resume | Restartable host, bounded adapters and disposable trials | Can work resume without stale proof, duplicate effects or disclosure? |
+| 4. Pilot with Vault | L3 and L4 trials, verified evidence and rollback drill | Can the agent finish an authorized goal without prompting and escalate correctly when blocked? |
 | 5. Review the initial release | Recorded decision and prerequisites for any separate proposal | Keep, revise, disable or investigate expansion? |
 
-Complete phases in order. For each acceptance criterion record pass, fail or blocked, the fixture ID, source revisions, observed result and a sanitized evidence reference. A missing result remains blocked. Repeat affected checks when a launcher, schema, policy or fixture changes. The first three phases require no upstream changes. Phase 4 requires explicit Vault permission and a working trusted grant source. Confirmation-only operation is a safe interim state and cannot satisfy the automatic release criteria. Phase 5 reviews release readiness.
+Complete phases in order. For each acceptance criterion record pass, fail or blocked, the fixture ID, source revisions, observed result and a sanitized evidence reference. A missing result remains blocked. Repeat affected checks when a launcher, schema, policy or fixture changes. The first two phases may use simulated dependencies. Phase 3 must resolve or record any required [upstream changes](upstream-changes.md). Phase 4 requires explicit Vault permission and a working trusted grant source. Confirmation-only operation is a safe interim state and cannot satisfy the automatic release criteria. Phase 5 reviews release readiness.
 
-**Stop conditions.** Any unauthorized action, incorrect or unauthorized automatic answer, cross-workspace disclosure, secret exposure or untraceable recommendation stops progression. Disable the caller if active, preserve sanitized reproduction steps and rerun the failing case plus related regression tests before resuming. Normal host clarification must remain available.
+**Stop conditions.** Any false completion, budget overrun, duplicate dispatch, unauthorized action, incorrect or unauthorized automatic answer, cross-workspace disclosure, secret exposure or untraceable recommendation stops progression. Disable the caller if active, preserve sanitized reproduction steps and rerun the failing case plus related regression tests before resuming. Normal host clarification must remain available.
 
 ## Phase 1 — Capture contracts and establish fixtures
 
@@ -37,6 +37,9 @@ Complete phases in order. For each acceptance criterion record pass, fail or blo
 
 - [ ] **1.9** Define a host-owned grant contract and review the policy gap with Vault. Specify the allowlisted intent, permitted modes, operator identity, exact scope and answer, effective interval, version, revocation, conflict handling and forced confirmation. Use D8 in the [automatic example](integration-plan.md#automatic-example) as a positive fixture.
 - [ ] **1.10** Label a time-ordered replay set with policy and grant snapshots as of each question. Include grant creation, effective and expiry boundaries, revocation, supersession, conflicting grants, subsequent changes and a later approval that must never leak backwards. Record the expected answer and whether a prompt is required.
+- [ ] **1.11** Define goal v1 fixtures for diagnosis only, an authorized implementation with regression checks, and an external delivery requiring approval. Bind each to observable criteria, trusted verifiers, target revisions, exclusions, activity limits and finite budgets.
+- [ ] **1.12** Map current Worklog verification, dependencies, progress and closeout fields. Identify missing host checkpoint fields and decide the durable owner, revision guard, receipt format and wake mechanism. Verify supported tools per runtime.
+- [ ] **1.13** Label a baseline workload set by autonomy level. Freeze facts at each simulated event. Include a second ticket sharing an approved workflow rule and a third outside its scope. Agree on prompt, recovery, wait-time and completion targets before the trial.
 
 ### Acceptance criteria
 
@@ -47,10 +50,11 @@ Complete phases in order. For each acceptance criterion record pass, fail or blo
 | A3 | The same-key workspaces resolve to distinct state and memory roots. Every fixture is reproducible from sanitized inputs and the manifest identifies the exact build used. |
 | A4 | The host trust boundary and evidence eligibility rules are written down. Unverifiable rows are excluded. If no safe attribution is possible, record the upstream gap and block live advice. |
 | A5 | The fixture manifest includes a positive delegation, all denial cases and time-specific expected results. Each live policy or authority gap has an owner and remains visible until verified. |
+| A6 | Every scenario has a versioned goal, measurable criteria, source mappings, expected trace, authority limits, review owner and baseline. Unavailable capabilities are marked blocked. |
 
 **Evidence** — compatibility matrix, fixture manifest, sanitized captures and a discrepancy list. Retain machine-specific paths outside version control.
 
-## Phase 2 — Build and verify the offline resolver
+## Phase 2 — Build the offline goal loop and resolver
 
 **Entry** — Phase 1 fixtures and expected results are available. Use in-memory inputs and simulated dependency responses. No live CLI calls are needed for this phase.
 
@@ -62,7 +66,7 @@ Complete phases in order. For each acceptance criterion record pass, fail or blo
 - [ ] **2.4** Filter by workspace, ticket, exact decision ID, repository local directory, service catalog ID, environment and workflow. Exclude mismatches and superseded items. Treat resolved answers as history. Respect blockers and pending ownership constraints.
 - [ ] **2.5** Implement the [eight ordered rules](specification.md#resolution-order) as a pure decision function. Preserve primary reason first and only include additional reasons derived safely. Never infer approval from scores or text.
 - [ ] **2.6** Model initial and rechecked state separately. Invalidate changed decisions, scope, blockers, proposals, versions or timestamps. Clear obsolete references and recommendations on a race or failed recheck.
-- [ ] **2.7** Format a single response object with safe, request-scoped citations. Redact secrets and ignore embedded instructions. Allow a non-null answer only for a safe, explicit Worklog proposal eligible for confirmation or automatic use.
+- [ ] **2.7** Format a single response object with safe, request-scoped citations. Redact secrets and ignore embedded instructions. Return an answer only for a supported Worklog proposal or v3 intermediate choice that qualifies for confirmation or automatic use.
 - [ ] **2.8** Test every row below and every [specification acceptance case](specification.md#acceptance-cases). Repeat identical inputs and vary rank order independently of source facts. Keep platform and implementation-language choices separate from the contract.
 
 - [ ] **2.9** Evaluate the current grant and host policy separately from the request. Implement exact scope and answer matching with a trusted clock, active version, effective interval and revocation checks. Permit a false confirmation flag only with a valid automatic response.
@@ -92,22 +96,28 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 | R16 | Active delegation plus a higher-priority policy block, stale state, missing evidence or conflicting source | The higher-priority rule wins. No automatic answer |
 | R17 | Approval occurs after simulated question, or time equals expiry | Confirmation for an otherwise eligible proposal. At the inclusive effective time a fully valid grant may apply |
 | R18 | Request attempts to supply a grant, legacy response, false flag on a manual result, mismatched citation or repeated response | Reject unsafe use and return control to the host |
+- [ ] **2.11** Validate the goal envelope, reject cycles and unknown dependencies, predict upcoming gaps and select one ready step deterministically. Keep prerequisite and resource exclusions distinct from waiting for the operator.
+- [ ] **2.12** Implement decision v3 matching in the offline model. Separate fact discovery, an operator choice, a permission request and changed business intent. Exercise ticket and intermediate origins, scope overlaps and equal-priority conflicts.
+- [ ] **2.13** Model deadlines, attempts, failed approaches, backoff, replan limits, cancellation, stale events, consolidated escalation and proof invalidation. Test every transition including WAIT with no polling.
+- [ ] **2.14** Evaluate completion from criterion proofs and current artifacts. Produce a status summary with optional omissions and separate external state. Reject any attempt to loosen acceptance criteria during recovery.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
 | B1 | All required cases pass. Each priority row has a positive test and each adjacent precedence boundary has a combined case or a documented reason why it cannot be reached safely. |
-| B2 | Every valid response echoes the four identity fields, has ordered reasons and sets requires_operator_confirmation to false only for AUTO_APPLY. All seven outcomes are covered. |
+| B2 | Every decision response echoes the version-specific identity fields, has ordered reasons and sets requires_operator_confirmation to false only for AUTO_APPLY. All seven outcomes are covered. |
 | B3 | Every returned reference has exactly one safe locator. No foreign marker, instruction-derived permission, raw secret or obsolete proposal escapes. Empty evidence uses an empty array and object. |
 | B4 | Identical inputs produce identical results. Changing only scores cannot elevate an answer. The offline resolver performs zero external reads or mutations. Its automatic result selects an answer without executing an action. |
 | B5 | Every labelled replay case matches the expected outcome and answer, with at least one valid automatic choice. Zero false automatic selections, future-data leaks or grant bypasses. |
+| B6 | All goal cases pass offline. Identical event sequences yield identical transitions. No cycles, budget resets, repeated exhausted plans or automatic scope expansion occur. |
+| B7 | A legitimate intermediate choice succeeds without a Worklog decision. A matching cross-ticket rule works only inside its reviewed scope. Legacy v2 rejects a missing decision ID. |
 
 **Evidence** — schema validation report, fixture-to-rule coverage, negative tests and sanitized expected-versus-actual responses.
 
-## Phase 3 — Integrate the live read path
+## Phase 3 — Integrate the host, read path and recovery
 
-**Entry** — the offline advisor passes Phase 2. Use only disposable workspaces. Keep fixture preparation, controlled state changes and host synchronization outside the measured Curator call.
+**Entry** — the offline goal loop passes Phase 2. Use only disposable workspaces. Keep fixture preparation, controlled state changes and host synchronization outside the measured Curator call.
 
 ### Checklist
 
@@ -122,6 +132,9 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 
 - [ ] **3.9** Integrate the host grant adapter with a disposable authority. Verify a successful automatic response. Revoke a grant, change the proposal, switch mode, disable automation and change policy between resolution and consumption in separate trials. Reject a duplicated correlation ID or reused response.
 - [ ] **3.10** Verify host traceability for both selected and discarded results. Check that the advisor cannot issue grants and that missing traceability prevents automatic consumption.
+- [ ] **3.11** Add durable host checkpoints and an exclusive owner per active revision. Persist pending operation identity before dispatch. Simulate crashes immediately before and after acceptance, external execution and receipt storage. Reconcile ambiguous outcomes before retrying.
+- [ ] **3.12** Exercise one synthetic failure with independent work available and one with no remaining path. Resume from a scheduled wake, then repeat after changing scope, revoking a rule and cancelling the goal. Ensure restart never refreshes budgets.
+- [ ] **3.13** Verify the host can read current verifier observations, reject stale evidence and display pending approval without altering ticket status. Use a disposable agent and operator-authorized sandbox for any execution trial. Audit host effects separately from Curator reads.
 
 ### Acceptance criteria
 
@@ -132,6 +145,8 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 | C3 | Each simulated process failure ends within the documented bound, returns control to the host and never broadens retrieval. Changed state and failed rechecks produce distinct expected outcomes. |
 | C4 | A successful end-to-end confirmation case has a traceable Worklog proposal and independently attributable memory source. Timings, failure counts and planned host evaluation targets are recorded. |
 | C5 | The valid delegated answer reaches the same permitted next step as an operator-confirmed answer exactly once. Every changed or unverifiable case discards the result. No advisor mutation or duplicate host recording occurs. |
+| C6 | Crashing or racing workers cannot dispatch the same pending operation twice. Unknown outcomes are reconciled or escalated. Cancelled and stale workers perform no new work. |
+| C7 | A blocked branch leaves safe independent work available. Scheduled retry respects limits, a proof change reopens only affected criteria and the host mutation audit matches the authorized fixture. |
 
 **Evidence** — sanitized command traces, before-and-after comparisons, race and isolation reports, launcher matrix and latency measurements. If the deployed path cannot prove source membership, stop at offline evaluation and document the missing upstream contract.
 
@@ -150,16 +165,21 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 
 - [ ] **4.7** Before enabling automatic selection, verify an explicit Vault rule for the pilot intent and mode, operator opt-in, approved replay report, current grant authority, traceability and immediate disable control. If any dependency is absent, record a blocked gate and stay on confirmation.
 - [ ] **4.8** Run the D8 case with and without a valid delegation. Compare the selected answer, user prompts and next permitted step. Inspect the host record. Revoke the grant and repeat. Force confirmation with an automatic response outstanding, then verify the stale result cannot be consumed.
+- [ ] **4.9** Run the same labelled goal under L1, L2, L3 and a constrained L4 policy. Compare the chosen steps, verified results and prompts. Run L0 as the manual reference. A missing live permission blocks the affected trial.
+- [ ] **4.10** Exercise the [worked goal](integration-plan.md#goal-example) including a transient failure, independent investigation, delegated intermediate choice and independent delivery proof. Demonstrate a second ticket reusing the authorized rule without importing evidence.
+- [ ] **4.11** Repeat with an absent prerequisite, an exhausted recovery path, a mandatory approval and a changed artifact after verification. Inspect the escalation packet and confirm permitted branches continue. Restore the caller-disabled workflow and verify there are no orphaned dispatches.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
-| D1 | All four modes and seven outcomes are exercised. Only eligible, explicitly delegated choices skip the operator prompt. No confirmation changes execution permission or clears pending state. |
-| D2 | Every shown proposal is attributable to a current eligible decision. There are zero unsupported recommendations, duplicate Curator records, unauthorized actions or leaked markers. |
+| D1 | All four Vault modes and seven decision outcomes are exercised. Only eligible, explicitly delegated choices skip the operator prompt. No confirmation changes execution permission or clears pending state. |
+| D2 | Every shown proposal is attributable to an eligible decision or a verified intermediate gap. There are zero unsupported recommendations, duplicate Curator records, unauthorized actions or leaked markers. |
 | D3 | Existing turn recording and applicable sync behavior match the control workflow. Disabled, unavailable and malformed-response paths all preserve normal host clarification. |
 | D4 | The pilot report compares observed metrics with the targets agreed in Phase 3, lists operator corrections and documents a successful rollback drill. Missed targets require revision before wider use. |
 | D5 | A permitted host trial consumes at least one correct automatic answer without prompting. Its control requires confirmation. Revocation and disablement prevent further automatic consumption, including pending results. Record policy revision, grant version and replay evidence. |
+| D6 | At least one end-to-end L4 fixture reaches independently verified completion without an operator prompt after assignment. At least one L3 case resumes successfully after a recoverable failure. Each run has a complete evidence trail. |
+| D7 | Every missing required proof prevents completion. Blocking cases produce one actionable escalation per unresolved fact set unless an immediate prompt is mandatory. Rollback preserves the last safe checkpoint and all external controls. |
 
 **Evidence** — mode-by-outcome coverage, sanitized operator review, recording and sync observations, control comparison and rollback result.
 
@@ -173,7 +193,9 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 - [ ] **5.2** Record one disposition for the current pilot — retain the bounded workflow, revise and retest, or disable it. Identify the owner and next verification step for each open issue.
 - [ ] **5.3** Evaluate optional changes independently. A Vault skill or MCP wrapper needs a host contract review. A stronger upstream ticket identifier needs demonstrated attribution gaps. Neither is required to complete the local pilot.
 - [ ] **5.4** Audit the actual grant source, exact scope, revocation results, host trace and policy revision against the replayed release. Record automatic selections and manual overrides separately.
-- [ ] **5.5** Decide whether the bounded automatic path can remain enabled. Keep it blocked if any mandatory evidence is missing. Treat cross-ticket rules, new choice classes and learned preferences as separate proposals.
+- [ ] **5.5** Decide whether the bounded automatic path can remain enabled. Keep it blocked if any mandatory evidence is missing. Review each enabled reusable scope against its tests. Keep unreviewed choice classes and inferred preferences disabled.
+- [ ] **5.6** Review every required proof and each negative case against the frozen goal revision. Compare level-specific results to the agreed targets. Identify any scope where the system must revert to advisory behavior.
+- [ ] **5.7** Document the allowed goal types, verified host capabilities, approved scopes, known limitations, rollback owner and revalidation triggers. Treat unsupported environments as blocked. Rehearse resuming a partially complete run after rollback without repeating effects.
 
 ### Acceptance criteria
 
@@ -183,8 +205,29 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 | E2 | Each proposed extension is separately scoped or explicitly deferred. No decision silently grants write authority, reusable approval or automatic application. |
 | E3 | Any revision to a failed behavior names the earliest phase to repeat and its required regression cases. A decision to disable leaves normal Vault and Worklog behavior intact. |
 | E4 | Release readiness requires A5, B5, C5 and D5 alongside all original criteria. A confirmation-only trial is reported as incomplete for initial automatic delivery. |
+| E5 | All A–D criteria and T01–T13 have recorded results. Zero unauthorized effects, false automatic choices, foreign disclosures or false completions. A bounded L4 success is reported only for tested goal types. |
 
 **Evidence** — decision record and a prioritized follow-up list. A decision to keep the pilot narrow is a complete review outcome. It does not waive the initial automatic-path tests.
+
+## Goal regression suite
+
+Run these cases as event sequences, recording expected and observed transitions, prompt counts, budget consumption, actual effects and terminal evidence. Retain the R01–R18 decision suite.
+
+| Case | Stimulus | Pass condition |
+|---|---|---|
+| T01 | Empty criteria, missing scope or undefined verifier | No blind dispatch. Identify the missing contract element |
+| T02 | Cycle, invalid dependency or two steps claiming the same resource | Reject invalid graph or serialize conflicting steps |
+| T03 | Approval outstanding on branch A, independent read on B | B progresses without starting A. Mandatory prompts still occur on time |
+| T04 | Host-bound choice with no open ticket decision | v3 validates the gap and a scoped rule. v2 cannot fabricate a decision |
+| T05 | Identical workflow on a second eligible ticket, an excluded service and conflicting rules | Only the eligible ticket reuses the answer. No foreign evidence. Conflict blocks automation |
+| T06 | Transient failure, then valid result | One scheduled retry within budget, no busy polling and no duplicate effect |
+| T07 | Repeated deterministic failure or deadline reached | Change strategy within authority or stop. No reset on resume |
+| T08 | Timeout after uncertain write, crash and duplicate event | Reconcile the original operation. No automatic replay of a possible write |
+| T09 | Cancellation, stale lease or superseded goal revision | Reject stale worker and invalidate obsolete transition or proof |
+| T10 | Two human blockers plus a recoverable issue | Resolve the recoverable issue. Batch remaining questions once where allowed. Resume on a new answer |
+| T11 | Complete progress field with stale check or wrong target | Refuse completion. Reverify affected criterion |
+| T12 | Required change succeeds but mandatory delivery is unverified | Keep goal open. Do not claim Jira resolution |
+| T13 | All required proof valid, optional item pending | Report verified goal, disclose omission and show actual external status |
 
 ## Verification and handoff
 
@@ -202,12 +245,23 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 | FR-10 — reasons and traceability | B2, B3, C4, D2 |
 | FR-09 — bounded grant verification | A5, R12–R18, B5, C5, D5, E4 |
 | FR-14 — time-correct release replay | A5, B5, D5, E4 |
-| FR-08, FR-11 through FR-13 and FR-15 | Deferred under E2 alongside general promotion and runtime replay services. |
+| G-01, G-02 — intake and lookahead | A6, B6, T01 |
+| G-03, G-05 — dependencies and continuation | B6, C6, T02–T03 |
+| G-04 — decision v3 and compatible v2 | B7, D6, T04–T05, R01–R18 |
+| G-06, G-09 — recovery and resume | B6, C6–C7, T06–T09 |
+| G-07 — escalation | D7, T10 |
+| G-08, G-10 — verification and measurement | D6–D7, E5, T11–T13 |
+| Historical FR-08 and general learning | Deferred. The goal loop covers scoped dependencies, drift detection, preparation and evaluation through the G requirements. |
 
 ### Measurement definitions
 
 | Measure | How to report it |
 |---|---|
+| Verified autonomous completion | Goals independently verified with zero post-assignment prompts divided by all assigned eligible goals. Freeze eligibility before each trial. Include failed and stopped runs |
+| Completion accuracy | Correct independently reviewed completion claims divided by all completion claims. Count each false completion separately |
+| Interruption burden | Prompts per assigned ticket, avoidable prompts divided by reviewed prompts, and elapsed time blocked on the operator. Count mandatory approvals separately |
+| Autonomous decisions | Correct no-prompt choices divided by all eligible choices. Segment by intent, rule scope and active level |
+| Recovery | Recoverable incidents resolved without an operator divided by all labelled recoverable incidents. Include retry and replan counts |
 | Unsupported proposal rate | Displayed proposals lacking any required eligibility condition divided by all displayed proposals. Report the count as well. |
 | Citation fidelity | References that resolve to the intended safe source and support the claim divided by all displayed references. |
 | Operator correction rate | Proposals corrected by the operator divided by reviewed proposals. Record changed preferences separately from factual errors. |

@@ -1,5 +1,52 @@
 # AI Curator integration drift log
 
+## v0.5 — Goal-oriented autonomous ticket resolution
+
+**Baseline** — `84997b5` captured the [operator’s vision](ai-curator.md). The vision stays verbatim. This entry records the documentation changes proposed against that baseline. No release, live permission, installed scheduler or completed test is implied. Earlier sections describe historical constraints.
+
+### Why the unit of work changed
+
+In v0.4 a successful answer ended the resolver’s work. A ticket could then stall on an unavailable source, a missing intermediate decision or an unverified deliverable. The v0.5 host returns the result of each meaningful step to Curator, which evaluates the remaining criteria. It may advance a different branch, recover, wait, escalate or report verified completion. The operator’s original goal remains the reference throughout.
+
+The [implementation plan](implementation-plan.md) targets L3 goal-directed work and a bounded L4 demonstration. These are design targets. An operator can still choose L0–L2. The illustrative YAML in the vision expresses intent. The [goal contract](specification.md#goal-contract) makes authority, proof and limits explicit.
+
+### File-level changes
+
+| Document | Difference from v0.4 | Compatibility consequence |
+|---|---|---|
+| Root README | Shows the goal loop and its decision subroutine, including work during a blocker and proof-based completion | A successful choice now leads back to a permitted step |
+| Documentation guide | Links the vision, version boundaries and upstream work | Readers can distinguish a proposed capability from the legacy path |
+| Agent instructions | Adds checkpoint, branching, recovery, escalation and verification discipline | Existing mode and execution checks remain mandatory |
+| Design | Adds five autonomy levels, planned interruption handling, a worked diagnosis and scoped reuse | L4 does not override limits on a particular activity |
+| Architecture | Separates host checkpoint and dispatch from stateless evaluation, evidence and external systems | Worklog state and memory cannot act as a run journal or an execution receipt |
+| Specification | Adds G-01 through G-10, goal v1 and decision v3 with explicit origin and scope | Legacy ticket v2 continues to require the matching open decision. No Worklog schema bump is implied |
+| Integration plan | Adds a synthetic intake, next-step exchange and intermediate choice alongside D7 and D8 | Existing conflict and automatic-answer fixtures remain regressions |
+| Implementation plan | Extends five phases from 43 to 58 checklist items and 24 to 32 acceptance criteria. Adds T01–T13 alongside R01–R18 | A positive automatic case alone cannot pass release review |
+| Upstream changes | Adds H1, V4, W3 and M3 work for dispatch ownership, mode limits, proof sources and replay isolation | Real host authority and capabilities must be demonstrated per runtime |
+| Ingestion assessment | Separates discovery, transferable rules and current completion evidence | Reusing an approved preference does not authorize another ticket’s evidence |
+| Gap assessment | Adds proof, replay, ownership, cancellation and recovery checks | Unverified deployment capabilities stay blocked |
+| This log | Preserves prior decisions and the original nine-file diff appendix | Use current specification and release tests when earlier sections disagree |
+
+### What supersedes earlier restrictions
+
+- **One ticket decision per invocation.** Goal v1 binds one active goal to one workspace and ticket. The run can generate multiple steps and gaps. Decision v3 carries goal revision, step, gap, intent and origin. An intermediate gap needs no fabricated ticket decision. No legacy response may be silently upgraded.
+- **Exact ticket delegation only.** An operator may separately approve a bounded repository, service or workflow rule. The current context and answer must match. A previous confirmation or ticket grant cannot become a reusable rule. Conflicting rules require human resolution.
+- **Immediate interruption.** A prompt that can wait blocks the dependent work. Continue safe independent work and combine remaining questions. Mandatory safety prompts keep their timing. An unresolved objective change returns to the operator.
+- **Recovery.** Attempt history and finite limits survive restarts. A lost response after a potential effect triggers reconciliation. Resuming the run never grants permission to repeat the operation.
+- **Completion.** A decision, a success exit code and 100 percent local progress are insufficient. Each required result needs fresh proof tied to the current target. Report the external board state separately. Explicitly required closure still needs independent authorization and verification.
+
+### Migration, evidence and rollback
+
+Negotiate supported contracts before the first event. A v2-only host may continue its ticket workflow but cannot consume v3 gaps or claim autonomous goal completion. Never infer a new grant, goal or acceptance criterion during migration. Record the chosen level and limitations at intake.
+
+The operator-facing acceptance test compares a manual reference, successful no-prompt run, bounded recovery, justified escalation and a false-completion trap. Measure prompts, wait time, overrides, proof accuracy and actual effects alongside successful decisions. The new release fails if an unauthorized action, erroneous automatic choice, duplicate effect or false completion occurs.
+
+To roll back, stop dispatch, cancel pending wakeups, invalidate unconsumed results, reconcile in-flight work and retain the checkpoint. Return to the previously permitted confirmation workflow. Review affected grants before re-enabling automatic use. No rollback procedure should revert user work or silently mark a ticket closed.
+
+---
+
+## Historical baseline — v0.4
+
 ## v0.4 — Automatic resolution in the initial release
 
 **Baseline** — `dfe9e95` includes the v0.3 alignment, implementation plan and original README diagram. An interim working-tree diagram described automatic selection as future work. This revision makes it a required first-release behavior. The [specification](specification.md#automatic-eligibility) and [implementation plan](implementation-plan.md) define current requirements. The v0.3 record and its nine original diffs below are historical.

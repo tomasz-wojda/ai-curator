@@ -1,12 +1,37 @@
 # AI Curator system design
 
-**v0.4 • proposed initial release**
+**v0.5 • goal-oriented autonomous ticket resolution**
 
 ## Operator problem
 
-An agent should avoid asking the same low-risk question when the operator has already delegated the precise choice. For example, an approved report format can be selected automatically. A proposal without delegation still needs confirmation. When evidence conflicts, the useful response is a focused question.
+An operator wants to assign an outcome once and receive a verified result. An agent that answers one clarification but stalls on the next missing fact has only solved part of that problem. Curator therefore evaluates the entire remaining workload after each meaningful event. Read the [original vision](ai-curator.md) alongside the [goal contract](specification.md#goal-contract).
 
-For example, D7 proposes staging. A newer ticket turn mentions a sandbox. If the two sources describe incompatible targets for the same test, show the discrepancy and ask which target applies. A more recent mention alone does not establish a change of decision.
+## Levels of autonomy
+
+| Level | Behavior | Example |
+|---|---|---|
+| L0 Manual | Operator chooses steps | Ask which investigation to pursue |
+| L1 Advisory | Present evidence and proposals | Explain why two sources disagree |
+| L2 Delegated | Select a verified preapproved answer | Use an approved report format |
+| L3 Goal-directed | Plan dependencies, recover and continue within scope | Inspect local evidence while a remote check is unavailable |
+| L4 End-to-end | Carry an eligible goal through verification without routine intervention | Produce an evidence-backed diagnostic report without another prompt |
+
+The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.5 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
+
+## What to do before asking
+
+1. **Identify the missing input.** Separate a fact, a choice, an authorization and a change to the goal. Resolve repository ownership from a current catalog or inspected repository. Never guess a business requirement from memory.
+2. **Look ahead.** At intake and after changes, identify future dependencies, cheap permitted reads, expiring evidence and missing checks. Prepare likely answers without consuming a grant or authorizing a future action.
+3. **Resolve a choice.** Use an open Worklog decision when one exists. A host-bound intermediate gap may instead carry a verified proposal from an approved preference. Apply the [decision v3 rules](specification.md#decision-v3) and preserve current instructions.
+4. **Keep moving.** Put a blocked branch aside, including its dependants. Work on another criterion when it shares no conflicting resources or unresolved approval. Do not keep polling or repeat a failed approach without new information.
+5. **Recover or escalate.** Retry transient safe reads within budget. A failed test needs diagnosis. A fix that changes the approved plan returns through the existing planning process. Escalate immediately when policy requires it. Otherwise combine unresolved decisions once progress stops.
+6. **Prove completion.** Revisit the original criteria, verify current evidence and distinguish delivered work from the state of external systems.
+
+## Worked example
+
+A ticket asks for the cause of a failing build and a report grouped by service. The host can inspect repository files and build logs. It cannot change a pipeline. The first log fetch times out. Curator schedules a bounded retry and selects the independent repository check. A scoped rule supplies the report format without a ticket-specific decision. After the retry succeeds, the agent links the failing job to a mismatched runtime and cites both sources.
+
+If the goal was diagnosis, the report and verified cause can satisfy it. If the goal also required a fix, passing regression tests or deployment, those criteria remain open. The agent can prepare a plan while waiting for permission. It cannot silently redefine the goal as diagnosis.
 
 ## Authority and scope
 
@@ -18,7 +43,7 @@ For example, D7 proposes staging. A newer ticket turn mentions a sandbox. If the
 | Operator delegation | Exact choice the agent may make under current Vault policy | Cannot authorize writes, change mode or clear blockers |
 | Curator response | An attributed answer, proposal or question | Only verified automatic selection skips a prompt |
 
-Use one trusted workspace and one explicit ticket and decision per request. Match repository local directory names and service catalog IDs against live state. Verify environment and workflow against trusted current context. Never guess a target from a branch, ticket name, retrieval score or a similar service.
+Bind each goal to one workspace and ticket. Both v2 and ticket-origin v3 require the actual decision ID. An intermediate v3 gap uses its host identity instead. Match repository local directory names and service catalog IDs against live state. Verify environment and workflow against trusted current context. Never guess a target from a branch, ticket name, retrieval score or a similar service.
 
 ## Ticket decision lifecycle
 
@@ -38,7 +63,7 @@ Default to a neutral question when risk or applicability is unclear. Permission 
 
 ## Delegated choice
 
-In the first release the operator can preapprove a particular informational choice through a separate trusted register. This is a proposed host integration. Curator reads the current grant and never creates one from a conversation. A grant covers an exact ticket decision and answer, so an edited proposal or a similar question on another ticket cannot inherit it.
+In the legacy v2 path the operator can preapprove a particular informational choice through a separate trusted register. This is a proposed host integration. Curator reads the current grant and never creates one from a conversation. A v2 grant covers an exact ticket decision and answer, so an edited proposal or a similar question on another ticket cannot inherit it.
 
 - **Automatic** — after [all checks](specification.md#automatic-eligibility) pass, the agent uses the same answer it would have received from the operator. The host records why it skipped the question and lets the operator inspect and revoke the grant.
 - **Confirmation** — the host presents the safe current proposal when delegation is absent or confirmation is required. A yes applies to this request only.
@@ -46,6 +71,10 @@ In the first release the operator can preapprove a particular informational choi
 
 The host can immediately switch to confirmation without disabling retrieval. Track avoided prompts alongside incorrect automatic choices, overrides and failure rates. Validate release policy and time-correct replay before enabling automatic use.
 
+## Cross-ticket reuse
+
+Decision v3 adds an explicit repository, service or workflow rule. For example, an approved workflow rule can select Windows CMD for a Git handoff across matching tickets. It cannot run the commands. Reuse the reviewed preference and its exact answer, never a foreign ticket’s raw evidence or permission. Current scope and independent evidence must support the choice. A conflicting instruction cancels automatic use.
+
 ## Deferred design
 
-Candidate extraction, learned profiles, broad cross-ticket grants, decision graphs, proactive preparation, continuous drift monitoring and general-purpose replay tooling remain separate proposals. The initial release includes the narrow grant lifecycle, live rechecks and release replay tests. See the [gap assessment](assessment_gaps.md).
+Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.5 dependency graph represents work steps, not a persistent graph of inferred preferences.

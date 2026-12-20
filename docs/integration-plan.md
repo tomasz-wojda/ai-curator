@@ -1,8 +1,95 @@
 # AI Curator integration plan
 
-**v0.4 • proposed initial release.** Automatic selection, confirmation and manual clarification ship together. State and retrieval remain read-only. Live automatic use needs explicit Vault support and a trusted operator grant source. Neither is assumed present in the inspected checkouts.
+**v0.5 • proposed goal-directed integration.** The host would run a bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
 
-## What the operator would see
+## Goal example
+
+A synthetic operator requests a current build diagnosis and a service-grouped summary. The approved scope permits reads and a response in chat. Editing the pipeline and closing a ticket are excluded. This example uses a proposed goal v1 intake.
+
+```json
+{
+  "goal_schema_version": 1,
+  "run_id": "run-51",
+  "event_id": "evt-1",
+  "checkpoint_version": 0,
+  "goal_id": "goal-51",
+  "goal_revision": 1,
+  "workspace_id": "demo",
+  "ticket_key": "TEST-1234",
+  "objective": "Explain the failed build and report the findings by service.",
+  "criteria": [
+    {"id": "C1", "condition": "Cause supported by the failing log and matching repository revision", "target": "build-17", "required": true, "verifier": "build-diagnosis", "valid_for_seconds": 3600},
+    {"id": "C2", "condition": "Summary delivered by service with safe citations", "target": "report-17", "required": true, "verifier": "report-review", "valid_for_seconds": 3600}
+  ],
+  "scope": {"repositories": ["sample-api"], "services": ["sample"], "environments": ["development"], "workflows": ["test-summary"]},
+  "constraints": ["read-only investigation", "reply in chat", "no external writes"],
+  "autonomy": {"level": "L4", "investigation": "within_authorized_scope", "planning": "within_authorized_scope", "decision_resolution": "within_authorized_scope", "implementation": "manual", "testing": "within_authorized_scope", "recovery": "within_authorized_scope"},
+  "budget": {"max_dispatches": 8, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
+  "event": {"kind": "intake", "observed_at": "2030-01-01T10:00:00Z"}
+}
+```
+
+The numbers and timestamps are fixture values. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
+
+```json
+{
+  "goal_schema_version": 1,
+  "run_id": "run-51",
+  "event_id": "evt-1",
+  "checkpoint_version": 0,
+  "goal_id": "goal-51",
+  "goal_revision": 1,
+  "transition_id": "tx-1",
+  "outcome": "NEXT_STEP",
+  "reason_codes": ["REQUIRED_EVIDENCE_MISSING"],
+  "criterion_ids": ["C1"],
+  "evidence_refs": ["ticket:TEST-1234:build-17"],
+  "step": {"id": "S1", "purpose": "Inspect failing build log", "prerequisites": [], "capability": "build-log-read", "target": "build-17", "expected_observation": "Failure and source revision"},
+  "checkpoint_delta": {"pending_step": "S1"}
+}
+```
+
+| Event | Decision and host behavior | Proof or limit |
+|---|---|---|
+| Log read times out | Reserve one retry and inspect the independently known source revision | Keep C1 open. Use the same budget on resume |
+| Service ordering choice arises without an open decision | Use a decision v3 intermediate gap. Verify a scoped reporting rule and current report requirements | Reuse the approved format only. Never copy another ticket’s contents |
+| Retry succeeds | Correlate failure and source revision. Verify C1. Deliver the summary through the permitted channel and verify C2 | Require a receipt or trusted observation of delivery. Preparing a draft alone fails C2 |
+| Final recheck | Report GOAL_VERIFIED only with C1 and C2 proofs still current | Report actual Jira state independently |
+| Alternate outcome if retry fails | Continue remaining permitted preparation, then escalate once with the missing log and attempted remedies | No invented cause or false completion |
+
+### Decision v3 example
+
+For a separate formatting gap on the same goal, the host may need to choose the ordering of services. A reviewed workflow rule selects alphabetical order. The request below is bound to the current checkpoint by the trusted host. The operator’s grouping instruction remains authoritative.
+
+```json
+{
+  "schema_version": 3, "correlation_id": "q-51", "workspace_id": "demo",
+  "goal_id": "goal-51", "goal_revision": 1, "step_id": "S3", "gap_id": "gap-1",
+  "ticket_key": "TEST-1234", "decision_id": null, "origin": "intermediate",
+  "intent": "report.service-order", "question": "How should services be ordered?",
+  "mode": "plan", "repository": "sample-api", "service": "sample",
+  "environment": "development", "workflow": "test-summary"
+}
+```
+
+```json
+{
+  "schema_version": 3, "correlation_id": "q-51",
+  "goal_id": "goal-51", "goal_revision": 1, "step_id": "S3", "gap_id": "gap-1",
+  "ticket_key": "TEST-1234", "decision_id": null, "origin": "intermediate",
+  "intent": "report.service-order", "outcome": "AUTO_APPLY",
+  "reason_codes": ["DELEGATION_VERIFIED", "CURRENT_FORMAT_SUPPORTED"],
+  "recommended_answer": "Order services alphabetically.",
+  "delegation": {"id": "rule-51", "version": 2, "policy_revision": "demo-5"},
+  "evidence_refs": ["q-51:template"],
+  "citations": {"q-51:template": "Current sample-api report template, service ordering section"},
+  "requires_operator_confirmation": false
+}
+```
+
+This fixture assumes the host has verified the current template independently, the active mode permits the report and the operator explicitly approved the workflow rule. Absence of that authority cannot be repaired by historical similarity. The following D7 and D8 examples remain regression cases for decision v2.
+
+## What the operator would see for a ticket decision
 
 The agent checks an open ticket decision before asking. A verified delegated answer goes directly to the agent for the next permitted step. A safe proposal without delegation goes to the operator for confirmation. A conflict calls for a question like this.
 
@@ -128,10 +215,10 @@ The [design](design.md) defines operator interaction and the [architecture](arch
 
 ## Delivery and acceptance
 
-Follow the [implementation checklist](implementation-plan.md). The initial release requires all three answer paths.
+Follow the [implementation checklist](implementation-plan.md). The release requires all three answer paths inside a bounded workload trial.
 
-1. Capture Worklog, memory, Vault and grant contracts, including explicit policy gaps and synthetic delegation fixtures.
-2. Build the offline v2 resolver. Prove successful automatic selection and every disqualifying condition. Exercise time-correct replay.
-3. Verify read-only adapters, grant revocation, state races, request consumption and workspace isolation against disposable data.
-4. Pilot with Vault. Require explicit permission, accepted replay results, a successful automatic case and confirmation rollback before marking automatic integration complete.
-5. Review the initial release. If the required policy or trusted registry is unavailable, keep the host on confirmation and mark automatic rollout blocked. Broader automation and MCP integration remain separate proposals.
+1. Capture goal, checkpoint, Worklog, memory, Vault and grant contracts, including explicit policy gaps and synthetic delegation fixtures.
+2. Build the offline goal loop with decision v3 and legacy v2 fixtures. Prove successful automatic selection and every disqualifying condition. Exercise time-correct replay.
+3. Verify restart, bounded recovery, dependency isolation, read-only adapters, grant revocation, state races, request consumption and workspace isolation against disposable data.
+4. Pilot L3 and a bounded L4 goal with Vault. Require verified completion, a negative completion case and one consolidated escalation. Require explicit permission, accepted replay results, a successful automatic case and confirmation rollback before marking automatic integration complete.
+5. Review the initial release. If the required policy or trusted registry is unavailable, keep the host on confirmation and mark automatic rollout blocked. Require criterion evidence and recovery metrics before approving the tested scope. MCP remains optional.
