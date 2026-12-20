@@ -1,6 +1,6 @@
 # AI Memory Ingester suitability assessment
 
-**v0.4 • source review complete for the pilot path • runtime evaluation pending**
+**v0.5 • source review of the ticket path • runtime evaluation pending**
 
 The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
@@ -27,6 +27,16 @@ All paths in this table are relative to the ingester checkout. Source evidence d
 Use the [host and adapter instructions](integration-plan.md#host-and-adapters). The pilot requests `ticket <KEY> --limit 20 --json` without conversational search terms. The CLI returns an array of snippets and metadata. The internal result map and budget-packed context command have different semantics. Do not silently substitute generic search, a resume digest or another dataset.
 
 Preserve origin, path, ID, pool, authority, timestamps and freshness when available. Resolve a safe locator within the current request. Exclude rows with ambiguous source identity, unverified ticket membership or unsafe content. If no rows survive, use the [resolution order](specification.md#resolution-order). Never treat a high score or a source label as approval.
+
+## Goal evidence and replay
+
+The goal loop uses history to discover ownership, prior diagnoses, failed approaches and upcoming dependencies. Treat these as leads. Verify current facts against live sources. A retrieved solution cannot prove that the current artifact passed or that Jira changed state. Keep a criterion’s proof separate from the history that suggested the investigation.
+
+A reusable preference travels through the authenticated operator register. Keep the ingester query bound to the active ticket even when the preference spans tickets. Exclude Curator receipts and their derivative summaries from independent corroboration. A prior turn containing the desired answer is neither an operator grant nor an execution instruction.
+
+For each replay event retain original source lineage, observed time, availability time, scope and target revision. Only facts available at that event count. Test a future approval, a stale proof, an amended goal, a reindexed row, a same-key foreign workspace and two distinct keys sharing a normalized facet. See [M3 and the ticket identity checks](upstream-changes.md#4-ai-memory-ingester).
+
+If retrieval fails, mark the dependent choice unavailable. Continue independent checks supported by other live evidence when policy permits. Do not infer completion from an old capsule or broaden the query.
 
 ## Verification protocol
 

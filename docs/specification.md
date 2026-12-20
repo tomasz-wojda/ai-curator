@@ -1,10 +1,92 @@
 # AI Curator functional specification
 
-**v0.4 • proposed initial release • resolution contract version 2**
+**v0.5 • proposed goal v1 and decision v3 • legacy decision v2 compatible**
 
-This specification defines a local single-operator resolver. The [integration plan](integration-plan.md#version-2-request-and-response) contains a complete example. Curator has no installed runtime yet.
+This specification defines a local single-operator goal loop. The original decision requirements below remain binding for the v2 subroutine. The [integration plan](integration-plan.md#version-2-request-and-response) contains a complete example. Curator has no installed runtime yet.
+
+## Goal contract
+
+A host invokes Curator for one evaluation after intake, a step result, a decision, a retry deadline, a policy change or a resume event. Curator returns one proposed transition. The host owns the durable checkpoint and performs authorized dispatch. No unattended scheduler is presumed.
+
+| Requirement | Required behavior |
+|---|---|
+| G-01 Goal | Bind objective, acceptance criteria, constraints, autonomy ceiling and finite budgets to a stable goal ID, positive revision, trusted workspace and ticket. Reject empty criteria, duplicate IDs and ambiguous completion targets. |
+| G-02 Intake | Recover current state, service ownership, evidence, prior attempts and dependencies. Separate current facts from historical suggestions. Predict gaps before they block progress. |
+| G-03 Plan | Maintain a finite acyclic graph of steps with stable IDs, criterion links, prerequisites, resource conflicts, required permissions, expected observations and verification steps. Reject cycles and unknown links. |
+| G-04 Decide | Resolve facts by authoritative reads. Evaluate choices using decision v3 or an explicitly negotiated v2 call. Never use a choice to satisfy an execution gate. |
+| G-05 Continue | Prefer permitted verification or work that unblocks the most outstanding criteria. Break ties by plan order then step ID. Exclude blocked dependants, conflicting resources and steps without current permission. |
+| G-06 Recover | Classify failures, apply bounded retries and replans, reconcile uncertain effects and retain attempt history across restarts. |
+| G-07 Escalate | Consolidate remaining human decisions with evidence and exact questions. Issue mandatory prompts at the required time. Preserve unrelated work where allowed. |
+| G-08 Verify | Require current proof for every required criterion at the same goal revision. Reopen affected criteria on drift. Separate completion from external closure. |
+| G-09 Resume | Consume each result once. Reject stale session, revision or checkpoint. Respect stop, cancellation, ownership and capability loss before dispatch. |
+| G-10 Evaluate | Measure goal completion, interruptions, recovery, wait time, overrides, incorrect choices and false completion using labelled workload traces. |
+
+### Goal v1 input
+
+All listed fields are required unless marked optional. Use UTC timestamps and opaque identifiers. The [worked exchange](integration-plan.md#goal-example) illustrates a synthetic run. Session facts come from the trusted host independently of conversational text.
+
+| Fields | Validation and meaning |
+|---|---|
+| `goal_schema_version`, `run_id`, `event_id`, `checkpoint_version` | Version 1, stable run ID, unique event ID and nonnegative expected checkpoint revision. Start at zero. |
+| `goal_id`, `goal_revision`, `workspace_id`, `ticket_key`, `objective` | Stable identity, positive revision and operator-defined outcome. A material scope or criterion change requires operator approval, a new revision and invalidation of affected plans, grants and proof. |
+| `criteria[]` | Each has unique `id`, observable `condition`, `target`, `required` boolean, approved `verifier` and freshness rule `valid_for_seconds` greater than zero. Require at least one required criterion. A verifier is a trusted host capability, never shell text. |
+| `scope`, `constraints` | Explicit repositories, services, environments and workflows plus exclusions. Each step narrows to a concrete target. Unknown scope blocks affected activity. |
+| `autonomy` | Requested L0–L4 ceiling and per-activity limits for investigation, planning, decision resolution, implementation, testing and recovery. Each activity uses `manual`, `advisory` or `within_authorized_scope`. Missing or invalid authority never enables automatic behavior. |
+| `budget` | Positive total dispatch limit and absolute deadline, nonnegative per-step retry and per-goal replan limits. Bind host caps at intake. No retry, replan or resume resets consumption. |
+| `event` | Kind, observed time and relevant step or result reference. Host supplies verified mode, current target revision, checkpoint, policy, evidence and capability bindings. Intake has no previous result. |
+
+### Goal v1 output and transitions
+
+Echo goal schema, run, event, goal ID and revision, and expected checkpoint version. Include a unique `transition_id`, `outcome`, nonempty `reason_codes`, `criterion_ids`, safe `evidence_refs` and proposed `checkpoint_delta`. Supply the payload described below for the selected outcome. The host validates identity and current permissions, accepts one transition per checkpoint version and increments the version exactly once. Duplicate events return the known disposition without dispatching again.
+
+| Outcome | Payload and transition |
+|---|---|
+| `NEXT_STEP` | One step ID, purpose, prerequisites, required capability, target and expected observation. The host independently checks permission before the agent acts. A step may collect evidence or verify a result. |
+| `RESOLVE_GAP` | One typed gap and decision request linked to a step. Consume a valid automatic answer once or hold the affected branch. Return the result as an event. |
+| `REPLAN` | Proposed changed dependencies, failure reason, preserved checks and remaining budget. Require approval if the approved plan or authority would change. |
+| `WAIT` | Named external condition, next eligible wake time or explicit resume event, and deadline. Use only if no independent step can run. Never spin. |
+| `ESCALATE` | Deduplicated issues, affected criteria, attempted remedies, safe evidence, alternatives, recommendation if permitted and smallest needed operator input. Keep the goal open. |
+| `GOAL_VERIFIED` | Criterion-by-criterion proof, remaining optional work, delivery artifacts and observed external status. Only valid under the completion rule below. |
+| `STOPPED` | Cancellation, invalid ownership or terminal limit reason and unresolved criteria. Do not start further work. A new authorized run is required after terminal stop. |
+
+At each event, reject invalid bindings and stale workers first. Honor cancellation, immediate policy requirements and hard limits. Reconcile outstanding effects before proposing more work. Check completion, then choose eligible steps, resolve relevant gaps or replan within limits. If no work remains executable, escalate actionable human blockers or wait for a known event. Escalate unexplained deadlock once. Suppress duplicate notifications until facts change. A mandatory safety prompt cannot be delayed for batching.
+
+### Runtime limits
+
+Apply the most restrictive activity limit, operator instruction, current policy, session mode and host capability. L0 asks for step choices, L1 can recommend, L2 can answer delegated gaps, L3 can advance a plan and L4 can pursue all eligible criteria through verification. An activity set to manual still requires operator selection. Every effect needs existing execution authority regardless of the level.
+
+Count each dispatched agent operation including retries against max_dispatches. Bound every read and wait by the remaining deadline. Replans consume max_replans even when the replacement fails. An exhausted per-step limit blocks that branch. A hard deadline or total limit stops new work. Allow a final read-only evaluation of already returned proof after the last dispatch. No-progress transitions with identical inputs must wait for a specified change or escalate once.
+
+### Recovery and completion
+
+| Failure or interruption | Permitted response | When to involve the operator |
+|---|---|---|
+| Missing fact | Inspect an authorized catalog, source or artifact and cross-check its revision | Remaining ambiguity affects a required result and no safe path remains |
+| Failed test or incompatible dependency | Diagnose the failure, assess alternatives and rerun affected checks after a permitted correction | A different approach changes the approved plan, requires new authority or exhausts the recovery budget |
+| Pending human approval | Mark the gated step and its dependants unavailable. Continue independent work | Ask at the required gate. Do not repeatedly prompt for an unchanged request |
+| Conflicting business requirements | Compare authoritative instructions and identify which criteria disagree | Request the smallest clarification that resolves the conflict. Never silently change the objective |
+| External service unavailable | Schedule a bounded retry for a safe read. Reconcile any possible side effect first | Escalate when there is no permitted recovery and the unavailable result is required |
+
+An escalation identifies the goal revision, blocked criteria, work completed, evidence, attempted remedies, remaining options, exact input requested and independent work still in progress. Bind the reply to its pending issue and current goal revision. Recheck scope and permission on resume. A clarification answer never grants unrelated execution authority.
+
+- Retry only transient, safe operations, with bounded backoff and a deadline. Record failure class, attempt number, input revision, remedy and result. An unchanged deterministic failure requires new evidence or a different approved approach. Do not loop on a previously exhausted plan.
+- For a timeout after a possible write, reconcile against the authoritative system using the original operation identity. Never blindly replay. If unresolved, quarantine affected resources and escalate. Continue unrelated work if safe.
+- Each proof binds criterion, target revision, verifier identity, observation time, result and source locator. Require independent authoritative evidence appropriate to that criterion. Reject stale, missing, contradicted or wrong-revision proof. A change to a prerequisite invalidates dependent proof.
+- `GOAL_VERIFIED` requires all required criteria passing, no unresolved required dependencies or uncertain effects, and a final live recheck. Display any optional omissions. A green check, progress percentage or old closeout report alone is insufficient. If deployment, archival or Jira closure is required, obtain permission separately and verify actual external state. Otherwise report those states separately without changing them.
+
+## Decision v3
+
+Use `schema_version: 3` inside a goal gap. Keep the [v2 wire fields](#input-and-output), outcomes and safety precedence below with these explicit differences. Never silently reinterpret v2 requests or copy grants between versions.
+
+1. Add `goal_id`, `goal_revision`, `step_id`, `gap_id`, `intent` and `origin` to request and response. Bind them to the host checkpoint. Origin is `ticket` or `intermediate`. Require an exact open decision ID for ticket origin. For intermediate origin require null `decision_id` and an explicit, stable host gap ID. Never synthesize a ticket record. A relevant live blocker or conflicting ticket decision still applies.
+2. Ticket candidates come from the current proposal. Intermediate candidates require a safe proposal from a verified operator rule or explicit current instruction plus independent corroboration. A factual lookup uses the goal step path. Absent a supported choice, ask or continue another branch. No score or retrieved prose can issue a grant.
+3. Accept an explicitly reviewed `ticket`, `repository`, `service` or `workflow` scope. A ticket grant binds the ticket and decision or designated gap. A reusable rule deliberately omits the ticket binding and requires a named scope, workspace, intent, permitted modes, exact answer and explicit allowed values for all remaining scope dimensions. No implicit wildcard. Match the current concrete context, policy, validity and revocation as for v2. Never import another ticket’s evidence or approval into the active ticket.
+4. Higher-priority instructions and mandatory policy win. A disagreement between applicable rules or a current proposal yields `CONFLICT`. Duplicate equivalent matches require confirmation. Do not infer priority from specificity or age. A sole active match can yield `AUTO_APPLY` only with fresh support and host revalidation. A grant change before use invalidates the response.
+5. For intermediate gaps, substitute “eligible host gap and supported candidate” for “open decision and proposal” in rows 5–7 below. Keep the confirmation flag and delegation object invariant. A required question blocks only its dependent branch unless policy requires an immediate stop. Never return goal completion as a decision result.
 
 ## Functional requirements
+
+The following v2 requirements describe the legacy ticket path. In v0.5, G-01 through G-10 and decision v3 extend this path. Worklog schema versions remain independent.
 
 | ID | Pilot requirement |
 |---|---|
@@ -19,9 +101,11 @@ This specification defines a local single-operator resolver. The [integration pl
 | FR-10 | Return correlation, source references and reasons without secrets. Leave recording to the host. |
 | FR-14 | Run time-correct replay before enabling automatic use. Treat replay as a release check. |
 
-FR-09 and FR-14 cover only the bounded initial requirements above. Candidate extraction (FR-08), general knowledge promotion, FR-11 through FR-13, a general replay service and runtime analytics (FR-15) remain deferred.
+FR-09 and FR-14 cover operator-controlled grants and release replay. G-02, G-03, G-08 and G-10 bring scoped lookahead, dependencies, drift checks and evaluation into the goal loop. General transcript promotion, inferred profiles and a standalone analytics service remain deferred.
 
 ## Input and output
+
+**Legacy decision v2 only.** Use this contract when the caller provides an open Worklog decision. The following validation and ordered outcomes also apply to decision v3 subject to the overrides above.
 
 The caller supplies a single JSON object over stdin. All listed request keys are required. The contract version is independent of Worklog’s state schema version.
 
@@ -57,11 +141,11 @@ Version 2 introduces a result that can suppress a question. A version 1 caller m
 
 ## Automatic eligibility
 
-Automatic resolution is a **required initial capability**. The host defaults to `confirm` until the operator opts in to `auto` and Vault explicitly permits the class of choice in the active mode. This is separate from Vault’s session mode. A mandatory question, current operator instruction or force-confirmation setting wins over any grant. Curator may select only an explicit current Worklog proposal that already qualifies for confirmation.
+The following defaults and grant checks describe decision v2. For v3, use the [origin and scope differences](#decision-v3) above. Automatic resolution is a **required initial capability**. The host defaults to `confirm` until the operator opts in to `auto` and Vault explicitly permits the class of choice in the active mode. This is separate from Vault’s session mode. A mandatory question, current operator instruction or force-confirmation setting wins over any grant. Curator may select only an explicit current Worklog proposal that already qualifies for confirmation.
 
 The proposed authority is one operator-controlled, versioned register outside the repositories, read through the trusted host. No such upstream interface is assumed. The operator issues, supersedes and revokes grants through a governed process separate from ticket resolution. The register must expose authenticated reviewer identity, grant ID and version, active status, approval time, effective and expiry timestamps, current revision, supersession and revocation. A revoked version cannot be reactivated by replaying an older snapshot.
 
-For the initial release require all of the following.
+For a v2 ticket request require all of the following.
 
 1. The host verifies an approved release, enabled policy revision, permitted Vault mode and a trusted allowlisted intent. Begin with informational report formatting. Never classify free text alone as delegated intent.
 2. Exactly one current grant from the authorized operator covers the workspace, ticket, decision ID, intent, repository, service, environment, workflow, mode and exact proposed answer. Require exact values without wildcards. The grant may cover repeat requests for that precise choice. New tickets require a separate grant.
@@ -109,3 +193,17 @@ Use synthetic fixtures and a disposable workspace. These are planned checks.
 | Any result, including errors | No Curator writes to state, journals or indexes. No duplicate recording. Every returned reference has a safe locator |
 
 See [delivery and acceptance](integration-plan.md#delivery-and-acceptance) for runtime parity, isolation, performance measurement and rollback checks.
+
+## Goal acceptance cases
+
+| Situation | Required behavior |
+|---|---|
+| No ticket decision exists, but an approved workflow formatting rule matches the current task | Resolve a host-bound intermediate gap once, without a fabricated Worklog entry |
+| Two tickets share a rule but only one matches the repository constraints | Reuse only within scope. Exclude foreign evidence and ask where necessary |
+| Pending approval and an independent permitted analysis step | Hold the gated branch and advance the other step |
+| Temporary outage followed by recovery | Resume at the scheduled time within the same budget. No busy loop |
+| Repeated deterministic failure or dependency cycle | Stop repeating the approach. Replan within bounds or escalate with evidence |
+| Unknown outcome after dispatch and restart | Reconcile before any retry. Duplicate events cause no second dispatch |
+| Goal revision, cancelled run or changed artifact | Reject stale transitions and invalidate affected proof |
+| Required verification missing despite 100 percent progress | Keep the goal open and identify the missing criterion |
+| All required checks pass for the current target | Return GOAL_VERIFIED with evidence and separately report actual Jira status |

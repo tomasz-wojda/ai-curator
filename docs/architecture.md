@@ -1,8 +1,57 @@
 # AI Curator technical architecture
 
-**v0.4 • proposed local architecture**
+**v0.5 • proposed local architecture**
+
+## Goal loop
+
+The host owns the run and its checkpoint. Curator evaluates verified inputs and proposes one transition at a time. The agent performs permitted work. Keep the host store outside source repositories, independent of indexed memory and Worklog state. A transition is a proposal until the host validates and accepts it.
+
+```mermaid
+sequenceDiagram
+    participant O as Operator
+    participant H as Host
+    participant C as Curator
+    participant S as Worklog and evidence sources
+    participant A as Agent
+    O->>H: Objective, criteria, limits and authorized scope
+    loop Intake, result, wake or resume
+        H->>S: Read current state and attributable evidence
+        S-->>H: Scoped snapshot and revision
+        H->>C: Goal, event, checkpoint and trusted context
+        C-->>H: One proposed transition and reasons
+        alt Permitted step
+            H->>H: Check ownership, policy and remaining budget
+            H->>A: Dispatch identified step once
+            A-->>H: Observation, evidence or uncertain effect
+        else Choice required
+            H->>C: Bound decision v3 or legacy v2
+            C-->>H: Selected answer or unresolved gap
+            H->>H: Revalidate and update affected branch
+        else Wait, replan or escalate
+            H->>H: Preserve progress and schedule only permitted work
+            opt Human input required
+                H->>O: Consolidated blockers and evidence
+            end
+        else Verified or stopped
+            H->>O: Criterion results and external status
+        end
+    end
+```
+
+| State owner | Durable facts | Recovery rule |
+|---|---|---|
+| Host checkpoint | Goal and revision, step graph, attempts, consumed events, pending operations, policy revision, proof references, wake conditions and escalation fingerprint | Conditional update on checkpoint version and active owner. A stale worker cannot dispatch. Persist pending operation identity before sending work |
+| Worklog and external systems | Ticket state, recorded decisions, verification, actual delivery and board status | Read again on resume. Resolve disagreements explicitly. Never infer remote success from a local checkpoint |
+| Operator register | Authenticated bounded approvals and reusable scope rules | Revalidate on use. A prior snapshot is historical evidence only |
+| Memory Ingester | Historical source material and freshness | Retrieve with current workspace and ticket association. Never restore permissions or a checkpoint from snippets |
+
+Use a single active host owner per goal revision. Check the owner token again at dispatch. On restart, reconcile pending results, observe cancellation and reload all constraints before choosing a step. An external system may have accepted work even if its response was lost. Record that uncertainty and inspect the target before any retry. Deduplicating local events alone cannot guarantee exactly-once remote effects.
+
+The host maintains dependency and resource exclusions, event-driven wakeups and finite budgets. Curator supplies next-step selection, reason codes, affected criterion IDs and proof evaluation. A reviewer can reconstruct the decision from safe references without retaining raw transcripts. See the [transition contract](specification.md#goal-v1-output-and-transitions).
 
 ## Components
+
+The sequence below covers the legacy ticket decision subroutine. Decision v3 can also use an intermediate gap and verified rule without a Worklog decision. It still checks current ticket constraints and host authority.
 
 The [integration plan](integration-plan.md#evidence-from-the-three-repositories) identifies the upstream source contracts. Curator would expose a local JSON request and response over stdin/stdout. An explicit host invocation avoids assuming a Cursor event exists. A future MCP wrapper could use the same contract.
 
@@ -70,7 +119,7 @@ Worklog state and indexed memory have different update schedules. A state capsul
 
 ## Delegation boundary
 
-The register and Vault delegation capability are proposed dependencies. Keep the grant source independent of memory, ticket state and agent-controlled request fields. Only the authenticated operator can create, supersede or revoke a grant through a governed host process. The resolver gets read-only access. Require [contract v2](specification.md#input-and-output) at both ends. Never send an automatic result to a legacy consumer.
+The register and Vault delegation capability are proposed dependencies. Keep the grant source independent of memory, ticket state and agent-controlled request fields. Only the authenticated operator can create, supersede or revoke a grant through a governed host process. The resolver gets read-only access. Negotiate [ticket v2](specification.md#input-and-output) or [decision v3](specification.md#decision-v3) explicitly at both ends. Never send an automatic result to a legacy consumer.
 
 The host must be able to account for every automatic selection by request, decision, grant ID and version, policy revision, reason, evidence references and actual disposition. If traceability cannot be ensured, do not consume the automatic result. Preserve one host turn record. No additional Curator writer is proposed.
 
@@ -78,4 +127,4 @@ Keep evidence references scoped to one workspace and request. Map them to safe s
 
 ## Rollback
 
-Switch the host to confirmation, invalidate pending automatic results and revoke affected grants. Disable the caller entirely if needed. Normal clarification, Worklog state and Vault memory recording continue independently. No ticket migration or synchronized service release is proposed.
+Stop new dispatches, cancel pending wakeups, reconcile in-flight work and retain the last checkpoint. Switch the host to confirmation, invalidate pending automatic results and revoke affected grants. Disable the caller entirely if needed. Normal clarification, Worklog state and Vault memory recording continue independently. No ticket migration or synchronized service release is proposed.

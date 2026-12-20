@@ -8,6 +8,15 @@
 - Use ai-memory-ingester for historical retrieval. Keep indexing, ranking, ingestion, sweeping and journal writes with their existing owners.
 - Include `AUTO_APPLY` in the initial release only for a verified, current, exact operator delegation under an explicitly enabled Vault policy. Default to confirmation. Never infer authority from a ticket, score or prior answer. Selecting an answer grants no execution rights.
 
+## Goal-directed operation in v0.5
+
+- Preserve the original objective, required criteria and execution boundaries. Propose a revised goal for operator approval if scope changes. Never lower a criterion to clear a failure.
+- Distinguish facts, preferences and action permissions. Use current evidence for facts. Require a live exact grant or an explicitly scoped reusable rule for automatic choices. Never copy a ticket grant to another ticket.
+- Allow host-bound intermediate gaps without inventing Worklog IDs. Route legacy decision v2 separately. Invalidate choices when their scope, policy, source, grant or goal revision changes.
+- Prefer ready independent work over waiting. Respect mandatory interaction timing. Bound retries, replans and total work. Record attempts through the host and reconcile uncertain side effects before retrying.
+- Verify each criterion against the current target. Report unresolved dependencies, completion evidence and actual board status separately. Never infer closure from progress, a summary or a successful command.
+- Test restart, cancellation, stale workers, repeated failures, cross-ticket isolation, consolidated escalation, goal changes and false completion. Preserve the [vision](ai-curator.md) as a historical statement.
+
 ## Contract discipline
 
 - Keep adapters thin and independently testable. Use versioned, typed JSON and explicit failure reasons. Bind workspace and mode to the trusted host. Keep paths and secrets out of requests.
