@@ -1,8 +1,12 @@
 # Goal intake and lifecycle
 
-**v0.6 · proposed operating rules for goal v1**
+**v0.7 · proposed operating rules for goal v1**
 
 ## Intake
+
+**Draft v1.** Before activation, use `draft_schema_version=1`, draft_id, run_id, workspace_id, ticket_key, authenticated operator reference, instruction reference, live mode, source revisions, permitted read IDs, max_lookups, consumed lookups, UTC deadline, unresolved fields and nullable pending_issue_id. Bind the negotiated profile and event identity. Use the tighter host or operator limits. No persistence authority means ordinary clarification outside the runtime. Never start discovery on invalid identity or missing limits.
+
+For I2 with unclear scope, create the draft, validate it, use only approved discovery reads and enter WAITING_OPERATOR with one question. No invented target, criterion or verifier. A matching authenticated answer returns to VALIDATING with the remaining budget. Decline ends incomplete intake as REJECTED. For I1 the explicit diagnosis and delivery request can proceed directly through validation. Activation binds draft ID, approval source and revision, normalized goal v1, plan revision, evidence and cost reservations atomically. Carry discovery usage and the earliest deadline forward. No effect or goal evaluation before activation.
 
 An instruction such as “Pick up TEST-1234 and resolve it” starts discovery. It does not by itself approve deployment, a Jira transition or a production change.
 
@@ -28,20 +32,22 @@ A changed business criterion creates a pending revision. Pause affected dispatch
 
 ## Durable lifecycle
 
-A goal outcome describes one evaluation. The persisted state describes what can happen next. Track branch holds separately. The table lists permitted transitions. All nonterminal states also accept cancellation. Invalid transitions are rejected without dispatch.
+A goal outcome describes one evaluation. The persisted state describes what can happen next. Track branch holds separately. The table lists permitted transitions. Each nonterminal state accepts authenticated cancellation to CANCELLED and hard expiry to EXHAUSTED. At commit check ownership first, then already committed terminal status, cancellation, deadline, policy and the proposed event. Stop new sends on a pending cancellation. Process concurrent requests in durable order with cancellation first among queued events. Only a fenced owner commits. Retain the interrupted state, outstanding obligations and draft or active discriminator on every hold. Invalid transitions are rejected without dispatch.
 
 | State | Entry | Allowed exit |
 |---|---|---|
 | CREATED | Intake draft with owner and ticket | VALIDATING |
-| VALIDATING | Bind criteria, capabilities and authority | ACTIVE if valid, WAITING_OPERATOR for ambiguity, BLOCKED for missing capability, REJECTED for invalid assignment |
+| VALIDATING | Bind criteria, capabilities and authority | ACTIVE if valid, RECOVERING on uncertain resume, WAITING_OPERATOR for ambiguity, BLOCKED for missing capability, REJECTED for invalid assignment |
 | ACTIVE | At least one admissible evaluation or pending dispatch | ACTIVE after progress, RECOVERING, VERIFYING, WAITING_EXTERNAL, WAITING_OPERATOR, BLOCKED or PAUSED |
 | RECOVERING | Failed step or uncertain effect | ACTIVE after reconciliation or approved replan, WAITING_EXTERNAL, WAITING_OPERATOR, BLOCKED or PAUSED |
 | WAITING_EXTERNAL | No independent work and a known external event or timer | ACTIVE or RECOVERING after a verified wake, BLOCKED on exhausted recovery, PAUSED on request |
-| WAITING_OPERATOR | Actionable question sent and no independent work | VALIDATING on objective change or incomplete intake, ACTIVE on valid answer, BLOCKED if unsatisfied, PAUSED on request |
+| WAITING_OPERATOR | Actionable question sent and no independent work | VALIDATING on objective change or incomplete intake, REJECTED on draft decline, RECOVERING for unresolved effects, VERIFYING for interrupted verification, ACTIVE on valid work answer, BLOCKED if unsatisfied, PAUSED on request |
 | BLOCKED | No safe next step or missing capability | VALIDATING when constraints change, RECOVERING for reconciled operations, PAUSED on request |
 | PAUSED | Explicit suspension with preserved checkpoint | VALIDATING after authenticated resume and reconciliation |
-| VERIFYING | Required evidence appears complete | COMPLETED after final proof, ACTIVE for missing checks, WAITING_EXTERNAL, WAITING_OPERATOR, RECOVERING or BLOCKED |
+| VERIFYING | Required evidence appears complete | COMPLETED after final proof, ACTIVE for missing checks, WAITING_EXTERNAL, WAITING_OPERATOR, RECOVERING or BLOCKED, PAUSED on request |
 | COMPLETED, REJECTED, CANCELLED, EXHAUSTED | Terminal disposition | No dispatch. Any further work requires a separately authorized run linked to the prior disposition |
+
+Pause is rejected in CREATED and VALIDATING, including during resume validation. Use cancellation to abandon intake. Other nonterminal states accept pause, with repeat pause a no-op. Resume through VALIDATING restores outstanding holds, including an unanswered intake question, and checks prior operations before allowing ACTIVE. Resume with uncertain effects enters RECOVERING. Invalid draft contents after creation lead through VALIDATING to REJECTED. A usable final reserve permits VERIFYING after the last dispatch. Enter EXHAUSTED only at the deadline or when no mandatory path can still finish due to exhausted hard budgets. Missing capability alone is BLOCKED. No terminal state accepts a control transition.
 
 NEXT_STEP and RESOLVE_GAP normally keep the run ACTIVE. REPLAN enters RECOVERING. WAIT requires a named wake condition or explicit resume. ESCALATE can leave independent branches ACTIVE. If no branch is ready, use WAITING_OPERATOR or BLOCKED. GOAL_VERIFIED maps only to COMPLETED. STOPPED carries a reason. Cancellation and hard limits map to CANCELLED and EXHAUSTED. Lost ownership stops the stale worker only. It cannot write a terminal state over the active owner.
 

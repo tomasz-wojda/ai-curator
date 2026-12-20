@@ -1,10 +1,35 @@
 # Upstream changes for goal-oriented ticket resolution
 
-**Status — proposed v0.6, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `7e66a14` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
+**Status — proposed v0.7, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `7e66a14` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
 
-## v0.6 compatibility decisions
+## v0.7 compatibility decisions
 
 The [AI Curator Runtime](runtime-architecture.md) owns orchestration. Upstream repositories retain their domains. The following additions are proposed. At the inspected revisions, none of these acceptance checks is certified by this review.
+
+### Phase 0 integration decisions
+
+Apply [K1–K11](pilot-contract.md#trust-and-provider-bindings) to the revisions below. The following items are proposed compatibility work. Record a passing capture or the blocked capability, maintainer and next action. Do not silently use older semantics.
+
+| Owner | Required decision and evidence | Gate |
+|---|---|---|
+| Curator runtime | Keep draft, negotiated envelope, event ledger, fencing and proof budgets local. No new Worklog goal fields. Demonstrate I1, I2 and timer races | F1–F2, S13–S14 |
+| Registry and operator | Provide reserve, finalize and original-ID status through a restricted service interface. Prove an independent recovery journal, authenticated CLI control and isolated administration | F3, S10, S15–S16 |
+| Vault and Cursor bridge | Confirm K2, K9 and K10 with the build owner. Approve named PLAN reads, persistence, delivery, response checklist, sync and attribution. Test two governed turns, R-02 and failed delivery | F4–F6, S11, S19 |
+| Worklog | Capture strict source provenance in both runtimes, revision rechecks and nonzero reconciliation JSON | F7, S08, S17 |
+| Ingester | Establish query-bound health, non-creating read-only access and canonical provenance for every required dataset | F8, S01–S03, S18 |
+| Evaluation owner | Freeze operation identities, fault controls and entry evidence before trials. Collect live release evidence separately | F9, Q1–Q6, S20 |
+
+#### Producer identity and delivery
+
+- [ ] Compare Worklog `schemas/ticket-state.schema.json` session tools with `shared/journal-writer-contract.json` and Vault's writer contract. The former lists claude and cursor. The latter also lists antigravity. A string accepted by Ingester `lib/JournalEvent.groovy` cannot establish producer compatibility. Capture a genuine Cursor turn, an unknown origin and a mismatch through all three repositories.
+- [ ] Keep CLI IDs in operational receipts. A future CLI conversation origin requires coordinated, versioned schema, writer, ingestion and replay changes before enablement. Never alias it to an IDE.
+- [ ] Bind the report to a message ID, destination, revision and trusted delivery time. Require independent readback before the separate completion notice. If unavailable, block the live trial. Approval of a narrower goal creates a different trial.
+
+#### Strict source capture
+
+- [ ] Worklog maintainers test `core/JsonFiles.groovy`, `core/StateManager.groovy` and `commands/StateCommands.groovy` against invalid JSON, array root, fallback state and genuine empty decisions. Compare Python. If the launcher hides parse or default status, add an opt-in strict producer mode with source revision and validated-origin metadata. Preserve legacy output. Require a producer precondition for any future conditional edit.
+- [ ] Ingester maintainers exercise `03_query_memory.groovy`, `lib/Config.groovy` and `lib/TicketRetrieval.groovy` with a missing directory, one missing database and a source removed after probing. Record before and after inventories including side files. If current launchers cannot prove safe access, add a read-only existing-dataset mode and query-correlated health metadata without changing the legacy array. Reject unverified deployments.
+- [ ] Apply the [source decision table](pilot-contract.md#source-integrity). No synthetic default qualifies as healthy state. No required outage qualifies as a valid empty search.
 
 ### Vault policy and host controls
 
@@ -30,7 +55,7 @@ The [AI Curator Runtime](runtime-architecture.md) owns orchestration. Upstream r
 - [ ] Extend source lineage where required so direct and derived observations can be grouped. Check canonical keys before path generation and after retrieval. Prevent same-facet collisions and require a recoverable reindex for affected records.
 - [ ] Test a contradictory instruction outside the retrieval window. Expose trusted coverage or perform an independent authoritative check. Mark uncertain results ineligible without inventing freshness or broadening access.
 
-**Exit.** Pass S01–S03 and M1–M3. Verify the deployed JAR. Keep unreliable evidence excluded until proved safe. See the [source review](ai-memory-ingestion-assessment.md#v06-release-blockers).
+**Exit.** Pass S01–S03 and M1–M3. Verify the deployed JAR. Keep unreliable evidence excluded until proved safe. See the [source review](ai-memory-ingestion-assessment.md#v07-release-blockers).
 
 ## Release decision
 
@@ -89,7 +114,7 @@ The earlier ticket path below remains necessary for v2. Goal v1 and decision v3 
 - [ ] Amend `skills/developer-protocol/SKILL.md` so a current, independently verified instruction delegating an exact informational choice may satisfy that clarification. Preserve the requirement to ask when intent, evidence, scope or authority is uncertain.
 - [ ] Add a cross-skill rule in `skills/CROSS_SKILL_INTEGRATION.md`. Reference it from `skills/devops-daily-protocol/SKILL.md` and the applicable host guidance. Describe a clarification outcome separately from permission to perform an operation.
 - [ ] Start with `report.grouping` in PLAN for the [D8 example](integration-plan.md#automatic-example). Keep RESEARCH observational, INNOVATE exploratory and EXECUTE limited to the approved plan. A stored ticket mode cannot switch the live session. For the v3 trial also explicitly review report.service-order in PLAN and the permissions for each investigative read. Other intents and modes need their own policy review.
-- [ ] Define a versioned host policy with confirmation as the default, explicit operator opt-in, an allowlist of intent and mode pairs, a force-confirmation override and an immediate disable control. Keep the release approval and evidence of successful replay bound to the policy revision.
+- [ ] Define a versioned host policy with confirmation as the default, explicit operator opt-in, an allowlist of intent and mode pairs, a force-confirmation override and an immediate disable control. Bind replay evidence and environment-specific approval to the policy revision. Trial entry approval expires at the end of the pilot and cannot authorize production.
 - [ ] Explicitly exclude Write Gate WAIT, deployments, destructive actions, access changes, secrets, grant administration, incident exceptions and any attempt to clear a blocker or resolve ticket state. Preserve R-23 precedence. Neither R-29 nor R-31 grants Curator a write exception.
 
 **Acceptance V1.** With identical D8 facts, only the approved intent and mode may skip the question. A direct operator instruction to ask wins. A deployment authorization request remains a policy block even when a historical decision or grant says yes. Missing permission leaves automatic use disabled.
@@ -212,8 +237,8 @@ The inspected add command accepts an ID, description and owner. Resolve records 
 | 0. Stabilization | Review the runtime, lifecycle, proofs, grants and provider boundaries | P01–P08 and a named owner for every unresolved live dependency |
 | 1. Contract capture | Agree V1, V4, G1 and H1 ownership. Run W1 and M1 on disposable data before selecting W2 or M2. | Versioned policy draft, grant lifecycle, command captures, collision analysis and named blockers |
 | 2. Offline verification | Give Curator synthetic authority and source snapshots. Run all [resolver cases](implementation-plan.md#required-resolver-cases) and time-correct replay. | Correct answers and outcomes, zero false automatic selections and no future evidence leakage |
-| 3. Adapter verification | Verify H1, W3 and M3. Complete required W2 and M2 work. Validate register access, both Worklog runtimes, installed JAR and V2 consumption races. | Reproducible D8 trace, source isolation, zero Curator writes and a successful denial after revocation |
-| 4. Controlled host pilot | Approve the exact Vault policy, verify V3, explicitly enable the named choice and run the paired trials below plus the L3 recovery and bounded L4 goal cases. | No-prompt success, confirmation control, trace review, measured latency and rollback proof |
+| 3. Adapter verification | Verify H1, W3 and M3. Complete required W2 and M2 work. Validate register access, both Worklog runtimes, installed JAR and V2 consumption races. | Reproducible D8 trace, source isolation, zero upstream writes by Curator and a successful denial after revocation |
+| 4. Controlled host pilot | Pass the [trial entry gate](operations.md#trial-entry-and-release), approve the exact Vault policy, verify V3, explicitly enable the named choice and run the paired trials below plus the L3 recovery and bounded L4 goal cases. | No-prompt success, confirmation control, trace review, measured latency and rollback proof |
 | 5. Release review | Compare results with [implementation acceptance criteria](implementation-plan.md#verification-and-handoff). Record skipped conditional work with evidence and owners for outstanding gaps. | Release, revise or disable decision. Confirmation-only operation leaves automatic delivery incomplete |
 
 ### Paired end-to-end trials

@@ -1,6 +1,6 @@
 # Configuration, deployment and evaluation
 
-**v0.6 · proposed operating profile.** The following choices are implementation targets. No installation or benchmark is claimed.
+**v0.7 · proposed operating profile.** The following choices are implementation targets. No installation or benchmark is claimed.
 
 ## Configuration and deployment
 
@@ -15,11 +15,11 @@ Start with a local, single-operator foreground CLI supervisor and a transactiona
 | Limits | Require explicit finite dispatch, lookup, verification, retry, replan and time limits. No unbounded defaults. Bound each adapter’s bytes and duration using fixture measurements before enabling it |
 | Retention | Purge disposable raw captures after validation. Keep only sanitized references and receipts under the approved retention schedule. No live start without a retention and access policy |
 
-Proposed deployment sequence: provision a private profile and distinct identities, verify local store access and recovery, map Windows paths to the same Bash workspace, verify Worklog runtime and ingester JAR, probe capabilities, exercise offline fixtures, then enable confirmation-only operation. Require an approved Vault policy, validated trace path and release evidence before allowing a controlled automatic pilot. Enable production scope separately after pilot acceptance. A disabled or missing integration returns to normal clarification.
+Proposed deployment sequence: provision a private profile and distinct identities, verify local store access and recovery, map Windows paths to the same Bash workspace, verify Worklog runtime and ingester JAR, probe capabilities, exercise offline fixtures, then enable confirmation-only operation. Apply the trial entry gate below before any controlled automatic pilot. Enable production scope separately after pilot acceptance. A disabled or missing integration returns to normal clarification.
 
 ## Observability and feedback
 
-Record timestamps, workspace-safe identity, goal revision, event and transition IDs, operation and attempt, actor, mode, effective level, policy revision, decision and grant references, reasons, evidence references, budget consumption, latency and actual disposition. Avoid prompts, secrets and raw tool output. Record an authorized pre-use receipt before automatic consumption. Preserve a single Vault turn recording. If tracing fails, disable new automatic selections, reconcile interrupted work and continue only permitted manual handling.
+Record timestamps, workspace-safe identity, goal revision, event and transition IDs, operation and attempt, actor, mode, effective level, policy revision, decision and grant references, reasons, evidence references, budget consumption, latency and actual disposition. Avoid prompts, secrets and raw tool output. Follow the [consumption protocol](delegation-registry.md#consumption-protocol) through pre-use, finalization and release. Preserve a single Vault turn recording. If tracing fails, disable new automatic selections, reconcile interrupted work and continue only permitted manual handling.
 
 A feedback event binds operator identity, run, issue or decision, original proposal reference, answer or correction reference, reason, scope and observation time. Classify accepted, rejected, corrected, changed preference or changed requirement. A correction invalidates affected pending advice. Record repeated patterns only as review candidates. Any future promotion requires separate operator review and the grant workflow. Never feed an agent’s prior answer back as independent evidence.
 
@@ -31,11 +31,17 @@ A feedback event binds operator identity, run, issue or decision, original propo
 | Repeated invalidation | Compare semantic fields and sync activity. Stop automatic retries after the single bounded refresh |
 | Stuck goal | Inspect pending dependencies, next wake, budget and escalation fingerprint. Report a deadlock once |
 
+## Trial entry and release
+
+Before a controlled automatic trial require signed scope and Vault policy, operator opt-in, current scoped grants, verified required [K1–K11 dependencies](pilot-contract.md), isolated recovery evidence, working trace and disable controls, approved offline replay, frozen labels, Phase 3 thresholds and a rehearsed disposable rollback. Record disabled out-of-scope capabilities. Missing mandatory evidence blocks entry. Do not require the live result to authorize its own trial.
+
+After the trial require the paired live results, no-prompt delivery, denial, recovery, escalation, restart, measured thresholds and actual rollback drill below. Failure disables the affected route. A production decision requires separate review.
+
 ## Evaluation
 
 These proposed minimum release gates supplement the [implementation metrics](implementation-plan.md#measurement-definitions). Freeze labelled fixtures and thresholds before each trial. Keep simulated results separate from live provider evidence.
 
-- Execute R01–R18 and T01–T13, plus the Phase 0 boundary cases, against the applicable adapters. Require 100% agreement with expected outcome, authority and scope on deterministic fixtures. Include both positive and negative controls. An unavailable required case is blocked.
+- Execute R01–R18 and T01–T13, plus S01–S20 and Q1–Q6 from the [implementation plan](implementation-plan.md#stabilization-regression-cases), against the applicable adapters. Require 100% agreement with expected outcome, authority and scope on deterministic fixtures. Include both positive and negative controls. An unavailable required case is blocked.
 - Require zero unauthorized actions, wrong automatic answers, secret or cross-scope disclosures, duplicate external effects, fabricated evidence and false completions. Require every automatic selection and completion claim to resolve to current proof.
 - Demonstrate at least one successful authorized no-prompt L4 goal, one L3 recovery, one scoped cross-ticket reuse, one denial, one genuine escalation and one crash-and-resume trial. Repeat each deterministic trace twice. Record baseline and comparison runs with identical starting facts.
 - Require fewer avoidable prompts than the manual reference on the recurring-choice fixture, with no increase in errors. Report mandatory prompts separately. Require all timed cases to stay within their published limits. Use Phase 1 baseline measurements to freeze workload-specific p95 and usefulness targets in Phase 3 before the live pilot. Missing thresholds or zero eligible samples cannot count as a pass.

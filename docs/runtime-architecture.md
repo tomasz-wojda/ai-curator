@@ -1,6 +1,6 @@
 # AI Curator Runtime and state ownership
 
-**v0.6 design decision.** The host in the goal and decision contracts is the **AI Curator Runtime**, a proposed local process delivered from this repository. An IDE is a client. AI Vault supplies policy, Worklog supplies ticket operations and Memory Ingester supplies historical evidence. No upstream process is assumed to keep the goal alive.
+**v0.7 design decision.** The host in the goal and decision contracts is the **AI Curator Runtime**, a proposed local process delivered from this repository. An IDE is a client. AI Vault supplies policy, Worklog supplies ticket operations and Memory Ingester supplies historical evidence. No upstream process is assumed to keep the goal alive.
 
 ## Runtime boundary
 
@@ -22,13 +22,13 @@ flowchart TD
 
 | Component | Owner and contract |
 |---|---|
-| Local supervisor | Curator Runtime starts from an explicit CLI session. One active scheduler per workspace. It watches deadlines, due events, adapter heartbeats and stop requests. It owns the event queue and calls the resolver once per accepted input. |
+| Local supervisor | Curator Runtime starts from an explicit CLI session. One active scheduler per workspace. It watches deadlines, due events, adapter heartbeats and stop requests. It owns the event queue and calls the resolver once per accepted evaluation. |
 | Resolver | Pure evaluation of a supplied immutable snapshot. Returns a proposed transition or decision. No clock reads, shell calls or storage writes. The runtime supplies trusted observation time and inputs. |
 | Agent adapter | The runtime selects a supported client, binds run, workspace and mode, checks capabilities, dispatches one authorized operation and ingests its result. An agent can propose work but cannot issue a lease, grant, mode change or proof of its own authority. |
 | Verifier | Compares current observations to declared checks. The host independently verifies source and target bindings before accepting a proof. |
 | Operator interface | Shows intake, pending decisions, progress, evidence, remaining budget, pause, resume, cancellation and emergency disablement. Grant administration is separate from the agent-facing channel. |
 
-Start with a deterministic fixture adapter and one explicitly tested local CLI agent adapter. Cursor, Claude Code and Codex are candidate clients. Claim support only for capabilities each adapter demonstrates. No in-process MCP server, persistent system service or external queue is required for the first trial.
+Start with the deterministic fixture adapter and the proposed Cursor session bridge. The [pilot contract](pilot-contract.md) assigns K1–K11 locations, caller identities, trust checks and fail-closed behavior. Use the operator control channel separately from Cursor and the grant administrator. Claim support only for capabilities each adapter demonstrates. No in-process MCP server, persistent system service or external queue is required for the first trial.
 
 ### Wake and failure behavior
 
@@ -48,6 +48,9 @@ A write to the runtime store is a host operation. Live use requires an explicit 
 | Ticket locks and sessions | Worklog | Respect incompatible holders even with a valid runtime lease. A Worklog lock does not confer dispatch rights |
 | Runtime lease and pending effects | Runtime | Fence stale workers. Enforce resource exclusions across active goals in the same workspace |
 | Delegation, current policy and live mode | Operator register, Vault policy and trusted session respectively | The most restrictive applicable rule wins |
+| Consumption status | Registry service | Serialize finalization with revocation and reconcile by consumption ID |
+| Release and actual use | Runtime | Preserve pre-use and release receipts. Never resend an uncertain release |
+| Restore continuity | Isolated recovery journal service | Compare highest protected epochs before restart. Quarantine missing continuity |
 | Historical evidence | Memory Ingester | Retain only safe references. A historical projection cannot overwrite current facts |
 | Turn journal | Existing Vault writer | Exactly one normal recording path. The runtime receipt is operational evidence, separate from the conversational journal |
 

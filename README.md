@@ -1,6 +1,6 @@
 # AI Curator
 
-**v0.6 proposal · documentation only**
+**v0.7 proposal · documentation only**
 
 Give the agent a ticket, a goal and a way to prove success. AI Curator would help it keep working through missing information, failed checks and pending decisions until it can show that the goal is met or explain exactly what still blocks it.
 
@@ -10,6 +10,8 @@ The [product vision](docs/ai-curator.md) targets end-to-end resolution. The firs
 
 The proposed [AI Curator Runtime](docs/runtime-architecture.md) is a local CLI supervisor. It owns scheduling, checkpoints and recovery. The resolver evaluates a snapshot without writes. The agent performs authorized work. The runtime can wait and resume while running independently of an IDE. After shutdown it requires an explicit restart and reconciliation.
 
+The [v0.7 pilot contract](docs/pilot-contract.md) proposes a Cursor bridge for visible turns. The supervisor must observe the delivered report before claiming success. The [Phase 0 review](docs/phase-0-review.md) records nine findings and the [disposition table](docs/assessment_gaps.md#phase-0-disposition) maps each to an acceptance test.
+
 Start with [Phase 0](docs/implementation-plan.md#phase-0--architecture-and-contract-stabilization) and the [readiness register](docs/assessment_gaps.md). The design supports L3 operation and a bounded L4 trial. Live automatic use still depends on tested adapters, operator-controlled grants, Vault permission and trustworthy evidence.
 
 ## From goal to verified result
@@ -17,7 +19,9 @@ Start with [Phase 0](docs/implementation-plan.md#phase-0--architecture-and-contr
 ```mermaid
 flowchart TD
     G["Operator sets goal, acceptance criteria and limits"] --> S["Host loads current ticket and prior progress"]
-    S --> C["Curator checks remaining criteria and dependencies"]
+    S --> I{"Draft measurable and authorized?"}
+    I -->|No| O
+    I -->|Yes| C["Activate or resume and check remaining criteria"]
     C --> Q{"What can advance the goal?"}
     Q -->|Ready work| A["Host checks permission for the next step"]
     A -->|Allowed| E["Agent performs one step and returns evidence"]
@@ -37,7 +41,7 @@ flowchart TD
     V -->|Yes| F["Report verified outcome and separate ticket status"]
 ```
 
-For example, if the build service times out, the agent can inspect the repository and prepare the test inventory while it waits. It retries only within budget. If the build result remains unavailable, the final report names the missing proof instead of claiming success.
+For example, if the build service times out, the agent can inspect the repository and prepare the test inventory while it waits. It applies the PLAN deviation rule before any authorized retry within budget. If the build result remains unavailable, the final report names the missing proof instead of claiming success.
 
 ## How a clarification would work
 
@@ -48,8 +52,8 @@ flowchart TD
     C -->|Verified| N["Continue to the next permission check"]
     C -->|Uncertain| M["Investigate further or hold the branch"]
     B -->|Choice| D{"Safe supported answer and valid delegation?"}
-    D -->|Yes| E["AUTO_APPLY after host revalidation"]
-    E -->|Still valid| N
+    D -->|Yes| E["Reserve AUTO_APPLY and persist pre-use receipt"]
+    E -->|Finalized and rechecked| N
     E -->|Changed| M
     D -->|Proposal only| H["Request confirmation when needed"]
     D -->|Conflict or unknown| M

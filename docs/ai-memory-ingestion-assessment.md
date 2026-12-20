@@ -1,6 +1,6 @@
 # AI Memory Ingester suitability assessment
 
-**v0.6 • source review of the ticket path • runtime evaluation pending**
+**v0.7 • source review of the ticket path • runtime evaluation pending**
 
 The original assessment protocol is preserved in AI Curator revision `3098fd9`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
@@ -38,7 +38,13 @@ For each replay event retain original source lineage, observed time, availabilit
 
 If retrieval fails, mark the dependent choice unavailable. Continue independent checks supported by other live evidence when policy permits. Do not infer completion from an old capsule or broaden the query.
 
-## v0.6 release blockers
+## Read-only query admission
+
+The query entry point calls `Config.ensureDataDir` (`03_query_memory.groovy:19`, `lib/Config.groovy:400–404`). A missing directory can be created. `lib/TicketRetrieval.groovy:199–204` can return an empty list for a missing database and uses a normal SQLite connection. One remaining source can still return plausible rows.
+
+Require [K7](pilot-contract.md#source-integrity) before depending on an array. Test an absent root without creating it, a missing or unreadable database, removal between check and open and a healthy zero-hit control. Compare files before and after, including side files. Verify per-source identity and health against the actual query. Disable unsafe access until the launcher or adapter can enforce it. S18 complements the freshness and collision tests.
+
+## v0.7 release blockers
 
 | Finding | Source evidence at ab42a57 | Required behavior |
 |---|---|---|

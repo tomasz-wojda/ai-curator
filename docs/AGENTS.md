@@ -13,9 +13,11 @@
 - Keep the [runtime](runtime-architecture.md) separate from the pure resolver. Runtime persistence requires a governed local path. Curator cannot write Worklog state, issue grants or record a second conversation.
 - Normalize goals before dispatch. Follow the [lifecycle](goal-lifecycle.md), [operation contracts](execution-semantics.md) and [authority boundaries](delegation-registry.md). Classify technical choices independently of preferences. A mode change or write still requires its own authority.
 - Reserve final verification capacity and preserve attempt history. Require canonical ticket identity, independent support, conflict coverage and valid proof dependencies. No-progress recovery must terminate.
+- Follow the [pilot contract](pilot-contract.md). Bind real Cursor turns, never impersonate a producer and require independent delivery evidence. Reject synthesized state and unhealthy required datasets. Preserve receipts across grant and checkpoint races.
+- Keep the [Phase 0 review](phase-0-review.md) historical. Use the [current dispositions](assessment_gaps.md#phase-0-disposition) to track pending evidence.
 - Treat Phase 0 as a contract review. Do not mark an upstream issue fixed based on documentation. Preserve the [v0.5 assessment](assessment_gaps_v0.5.md) as a historical record.
 
-## Goal-directed operation in v0.6
+## Goal-directed operation in v0.7
 
 - Preserve the original objective, required criteria and execution boundaries. Propose a revised goal for operator approval if scope changes. Never lower a criterion to clear a failure.
 - Distinguish facts, preferences and action permissions. Use current evidence for facts. Require a live exact grant or an explicitly scoped reusable rule for automatic choices. Never copy a ticket grant to another ticket.

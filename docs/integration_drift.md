@@ -1,5 +1,23 @@
 # AI Curator integration drift log
 
+## v0.7 — Phase 0 contract revisions
+
+**Baseline** — `258a5f5` contains the [v0.6 review](phase-0-review.md) and updated historical references. The following changes supersede the corresponding v0.6 proposals. The earlier records below remain intact. Design review, operator approval, adapter probes and live verification are pending.
+
+| Finding | Previous ambiguity | v0.7 decision and migration impact |
+|---|---|---|
+| F1 | An incomplete assignment could look like a valid goal at version zero | Negotiate profile 0.7, draft 1, goal 1 and checkpoint 1. Pin decision and Worklog versions. Create, validate and activate before evaluation. Reject incompatible resumes. Keep ticket-only v2 independent |
+| F2 | One transition per version left internal commits and racing observations unclear | Advance once per state mutation under a fence. Keep inbox, heartbeat and late receipts independent. Rebind evidence, preserve holds and make pause, cancellation and hard exhaustion explicit |
+| F3 | Reserve and use could disagree after revocation or crash | Registry finalization consumes the choice. Separate pre-use, release and effect receipts. Reconcile by ID under a protected recovery journal. No replay on unknown status |
+| F4 | Two final reads were inferred from two criteria. Chat delivery lacked an observer | Bind independent delivery proof and a separate completion turn. The I1 envelope changes from 8/6/4 to 5/8/8 dispatch, lookup and verification limits. Four final observations and one reconciliation slot are reserved |
+| F5 | PLAN entry left persistence, report format and recovery implicit | Gate writes separately, check R-02 before retry and require checklist, attribution, sweep, sync and journal compliance per turn |
+| F6 | An unspecified CLI could appear to originate IDE sessions | Propose Cursor as the actual turn owner. Isolate CLI control and service identities. Require coordinated changes before any new origin |
+| F7 | Defaulted state and process exits could mask invalid data | Require validated original state and revision evidence before defaults, recheck after sync and classify structured contradictions independently of exit status |
+| F8 | An empty array could hide missing sources or initialization writes | Require non-creating read-only access and query-bound health. Block required outages. Keep legacy array shape and distinguish known incomplete coverage |
+| F9 | Operation failures and release prerequisites lacked independent tests | Add S13–S20 and Q1–Q6. Split controlled trial entry from release. Extend Phase 0 tasks and keep all eight gates open for review |
+
+The [implementation plan](implementation-plan.md) now has six phases, 76 checklist items, 40 acceptance criteria and 57 regression cases. [Upstream work](upstream-changes.md) assigns responsibility for [K1–K11](pilot-contract.md). For rollback, suspend new sends, reconcile receipts and preserve the highest registry, effect and owner revisions. Keep unsupported goals disabled. Use only separately compatible ticket clarification.
+
 ## v0.6 — Architecture and contract stabilization
 
 **Baseline** — `113cd91` preserved the [v0.5 pre-implementation assessment](assessment_gaps_v0.5.md). The [current register](assessment_gaps.md#v05-finding-disposition) maps its ten P0 findings, five P1 findings, six inconsistencies and remaining recommendations to proposed decisions and pending tests. This is a documentation revision. No upstream defect, runtime capability or authorization has been verified by this change.

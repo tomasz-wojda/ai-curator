@@ -1,17 +1,17 @@
 # AI Curator integration plan
 
-**v0.6 • proposed goal-directed integration.** The proposed AI Curator Runtime hosts the bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
+**v0.7 • proposed goal-directed integration.** The proposed AI Curator Runtime hosts the bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
 
 ## Goal example
 
-A synthetic operator requests a current build diagnosis and a service-grouped summary. The approved scope permits reads and a response in chat. Editing the pipeline and closing a ticket are excluded. This example uses a proposed goal v1 intake. Before assignment the operator explicitly establishes PLAN under Vault’s existing mode rules. The fixture assumes a policy permitting read-only analysis and reporting in that mode, a separately authorized internal run store and a verified report adapter. No silent transition from RESEARCH occurs. If these conditions are absent, fall back to permitted observations or request the required transition and record the interruption.
+A synthetic operator requests a current build diagnosis and a service-grouped summary. The approved scope permits reads and a response in chat. Editing the pipeline and closing a ticket are excluded. This example shows the first active goal v1 evaluation after admission. Before assignment the operator explicitly establishes PLAN under Vault’s existing mode rules. The fixture assumes a policy permitting read-only analysis and reporting in that mode, a separately authorized internal run store and a verified report adapter. No silent transition from RESEARCH occurs. If these conditions are absent, fall back to permitted observations or request the required transition and record the interruption.
 
 ```json
 {
   "goal_schema_version": 1,
   "run_id": "run-51",
-  "event_id": "evt-1",
-  "checkpoint_version": 0,
+  "event_id": "evt-4",
+  "checkpoint_version": 3,
   "goal_id": "goal-51",
   "goal_revision": 1,
   "workspace_id": "demo",
@@ -24,19 +24,19 @@ A synthetic operator requests a current build diagnosis and a service-grouped su
   "scope": {"repositories": ["sample-api"], "services": ["sample"], "environments": ["development"], "workflows": ["test-summary"]},
   "constraints": ["read-only investigation", "reply in chat", "no external writes"],
   "autonomy": {"level": "L4", "investigation": "within_authorized_scope", "planning": "within_authorized_scope", "decision_resolution": "within_authorized_scope", "implementation": "manual", "testing": "within_authorized_scope", "recovery": "within_authorized_scope"},
-  "budget": {"max_dispatches": 8, "max_lookups": 6, "max_verification_reads": 4, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
-  "event": {"kind": "intake", "observed_at": "2030-01-01T10:00:00Z"}
+  "budget": {"max_dispatches": 5, "max_lookups": 8, "max_verification_reads": 8, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
+  "event": {"kind": "evaluate", "activation_ref": "evt-3", "observed_at": "2030-01-01T10:00:00Z"}
 }
 ```
 
-The numbers and timestamps are fixture values. The host binds the authenticated producer, full step graph and lease independently of this compact request. Reserve two final live checks, one per criterion. The synthetic build log and report verifier must pass the [capability probes](capability-catalog.md) before any live claim. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
+The numbers and timestamps are fixture values. The host binds the authenticated producer, full step graph and lease independently of this compact request. The [profile negotiation](specification.md#admission-and-compatibility) selects 0.7. On I1, evt-1 creates draft-51 at version 1, evt-2 starts validation at 2 and evt-3 binds approval, goal-51 revision 1 and plan-1 at 3. Accepting tx-1 advances to 4. A separate dispatch intent advances to 5. Reserve four final source reads and one reconciliation read under the [call budget](pilot-contract.md#call-budget). For I2, replace activation with clarification and retain the incomplete draft until a valid reply. The synthetic build log and report verifier must pass the [capability probes](capability-catalog.md) before any live claim. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
 
 ```json
 {
   "goal_schema_version": 1,
   "run_id": "run-51",
-  "event_id": "evt-1",
-  "checkpoint_version": 0,
+  "event_id": "evt-4",
+  "checkpoint_version": 3,
   "goal_id": "goal-51",
   "goal_revision": 1,
   "transition_id": "tx-1",
@@ -51,10 +51,10 @@ The numbers and timestamps are fixture values. The host binds the authenticated 
 
 | Event | Decision and host behavior | Proof or limit |
 |---|---|---|
-| Log read times out | Reserve one retry and inspect the independently known source revision | Keep C1 open. Use the same budget on resume |
-| Service ordering choice arises without an open decision | Use a decision v3 intermediate gap. Verify a scoped reporting rule and current report requirements | Reuse the approved format only. Never copy another ticket’s contents |
-| Retry succeeds | Correlate failure and source revision. Verify C1. Deliver the summary through the permitted channel and verify C2 | Require a receipt or trusted observation of delivery. Preparing a draft alone fails C2 |
-| Final recheck | Report GOAL_VERIFIED only with C1 and C2 proofs still current | Report actual Jira state independently |
+| Log read times out | Apply R-02 first. Only if the approved branch remains valid reserve one retry and inspect the independently known source revision | Keep C1 open. Use the same budget on resume |
+| Service ordering choice arises without an open decision | Use a decision v3 intermediate gap. Verify a scoped reporting rule and current report requirements | Require [conditional finalization](delegation-registry.md#consumption-protocol) before release. Reuse the approved format only. Never copy another ticket’s contents |
+| Retry succeeds | Correlate failure and source revision. Verify C1. Deliver the summary through the permitted channel and verify C2 | Require a K10 receipt bound to destination, message ID, revision and time. Preparing a draft alone fails C2 |
+| Final recheck | Report GOAL_VERIFIED only with C1 and C2 proofs still current | Record observed Jira state or unknown independently. The completion notice is a separate governed turn |
 | Alternate outcome if retry fails | Continue remaining permitted preparation, then escalate once with the missing log and attempted remedies | No invented cause or false completion |
 
 ### Decision v3 example
@@ -134,11 +134,11 @@ flowchart LR
 ### Host and adapters
 
 1. Configure a trusted local profile with the workspace root, Worklog launcher, ingester launcher and memory data directory. Keep machine paths outside Git. Resolve the profile locally and reject caller-supplied paths. Both launchers use Bash. Validate them in the same Bash environment with consistent path mapping on Windows. The ingester wrapper requires its precompiled JAR. Verify that build against the source revision.
-2. Read `ai-worklog --workspace <root> state show <KEY>`. Require successful exit, one JSON object, matching ticket key and supported state version. Missing version means v1. Accept v1 and v2 per shared rules. Preserve missing optional fields as unknown. Validate timestamps against runtime rules, which require `updated_at` even though the JSON schema only requires `ticket_key` and `created_at`.
+2. Require [K6 and K7 integrity checks](pilot-contract.md#source-integrity) for their respective sources before trusting results. Read `ai-worklog --workspace <root> state show <KEY>`. Require successful exit, one JSON object, matching ticket key and supported state version. Missing version means v1. Accept v1 and v2 per shared rules. Preserve missing optional fields as unknown. Validate timestamps against runtime rules, which require `updated_at` even though the JSON schema only requires `ticket_key` and `created_at`.
 3. After the host confirms its memory sweep succeeded, read `ai-memory-ingester ticket <KEY> --limit 20 --json` with trusted `MEMORY_WORKSPACE_ROOT` and `MEMORY_DATA_DIR`. Use a validated ticket key as a separate argument. Keep conversational text out of shell arguments. Bound runtime and output size. Parse stdout separately from diagnostics. Never retry with a broader dataset.
 4. Preserve `origin_db`, `file_path`, `id`, `pool`, `authority`, `state`, `freshness`, `event_time`, `authoritative_through` and `newer_evidence_through` when present. Scope references to the workspace and retrieval snapshot. A row ID alone cannot establish identity after reindexing. Ticket rows lack a guaranteed ticket-key field. Require independently verified canonical identity. A normalized path alone is insufficient. Apply the [retrieval safeguards](evidence-model.md#mandatory-retrieval-safeguards) before automatic use.
 5. Treat snippets as untrusted data. Redact sensitive details before display, ignore embedded instructions and keep raw text out of diagnostics. The resolver and read adapters cannot launch a sweep, record a turn, start a service, edit upstream databases or call apply. The authorized runtime writes only its private operational state and receipts.
-6. Add a trusted host interface for authenticated, read-only grant lookup, policy revision, revocation and an immediate confirmation override. Require an explicit Vault rule allowing the chosen intent and mode. The upstream review found no basis for assuming those permissions. Use a synthetic authority in tests until live governance is approved.
+6. Add a trusted host interface for authenticated grant lookup, conditional reservation, finalization and status reconciliation, policy revision, revocation and an immediate confirmation override. Require an explicit Vault rule allowing the chosen intent and mode. The upstream review found no basis for assuming those permissions. Use a synthetic authority in tests until live governance is approved.
 
 ### Version 2 request and response
 
@@ -204,7 +204,7 @@ For a separate synthetic PLAN request `run-43`, the question is how to group a d
 }
 ```
 
-The runtime verifies the pending request, policy, decision and grant again before selecting the format. In confirmation-only mode, use current Worklog proposals or permitted guidance discovery without inspecting or consuming a grant. With no valid grant at lookup, the same eligible proposal returns `CONFIRM_REQUIRED`, a null delegation and confirmation set to true. A revocation after resolution invalidates the response. The host must never translate the outcome into a Worklog mutation.
+The runtime verifies the pending request, policy, decision and grant again and follows the [same finalization protocol](delegation-registry.md#consumption-protocol) before selecting the format. In confirmation-only mode, use current Worklog proposals or permitted guidance discovery without inspecting or consuming a grant. With no valid grant at lookup, the same eligible proposal returns `CONFIRM_REQUIRED`, a null delegation and confirmation set to true. A revocation after resolution invalidates the response. The host must never translate the outcome into a Worklog mutation.
 
 ### Resolution order
 

@@ -1,14 +1,30 @@
 # AI Curator gap assessment
 
-**v0.6 • documentation review and verification backlog**
+**v0.7 • documentation review and verification backlog**
 
 The [integration plan](integration-plan.md) addresses the earlier ambiguity about system ownership. The pilot now has a proposed goal loop, a scoped decision path and a legacy ticket path. Its main unresolved risks are evidence attribution, consistency between live and indexed state, and runtime compatibility.
 
 The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `3098fd9` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
 
+## Phase 0 disposition
+
+The [v0.6 review](phase-0-review.md) assessed two gates as passing on paper, three as failed and three as blocked. These proposed resolutions require another review. No live result or operator approval is implied.
+
+| Finding | v0.7 contract decision | Required evidence |
+|---|---|---|
+| F1 | [Draft before active goal](specification.md#admission-and-compatibility) with explicit negotiation | P05, S13 |
+| F2 | [Commit protocol](execution-semantics.md#commit-and-race-rules) with durable observations and guarded state exits | P02, P05, S09, S14 |
+| F3 | [Finalization](delegation-registry.md#consumption-protocol) serializes revocation and consumption | P02–P03, S10, S15 |
+| F4 | [Costed pilot](pilot-contract.md#call-budget) with independent report readback | P07–P08, S06–S07, S19 |
+| F5 | [PLAN allowlist](pilot-contract.md#plan-and-turn-policy) or explicit block | P01, P06, S11 |
+| F6 | Cursor owns turns. CLI remains operational only | P01, P08, S16, S19 |
+| F7 | Strict original Worklog state and exit classification | P02, P08, S08, S17 |
+| F8 | [Read-only source health](pilot-contract.md#source-integrity) distinguishes required outages from absence | P08, S01–S03, S18 |
+| F9 | [Operation controls](implementation-plan.md#operation-fault-controls) and separate entry and release records | P04, Q1–Q6, S20 |
+
 ## v0.5 finding disposition
 
-The [verbatim assessment](assessment_gaps_v0.5.md) is the baseline. Each row has a proposed design response. **All acceptance evidence is pending.** P01–P08 are [Phase 0 criteria](implementation-plan.md#phase-0--architecture-and-contract-stabilization). S01–S12 are [stabilization tests](implementation-plan.md#stabilization-regression-cases). Do not close upstream defects on the strength of this table.
+The [verbatim assessment](assessment_gaps_v0.5.md) is the baseline. Each row has a proposed design response. **All acceptance evidence is pending.** P01–P08 are [Phase 0 criteria](implementation-plan.md#phase-0--architecture-and-contract-stabilization). S01–S20 are [stabilization tests](implementation-plan.md#stabilization-regression-cases). Do not close upstream defects on the strength of this table.
 
 | Finding | v0.6 disposition | Remaining gate |
 |---|---|---|
@@ -19,7 +35,7 @@ The [verbatim assessment](assessment_gaps_v0.5.md) is the baseline. Each row has
 | P0-05 Event and checkpoint model | [Versioned records](execution-semantics.md) define events, state, deltas and ownership | P05, S09 and executable schema tests in implementation |
 | P0-06 State overlap | [Single-writer matrix](runtime-architecture.md#state-ownership) defines projections and conflict handling | P02 and Worklog parity |
 | P0-07 Uncertain external effects | [Operation lifecycle](execution-semantics.md#operation-lifecycle) separates dispatch, reconciliation and proof | P04, T08 and S09 |
-| P0-08 Freshness propagation | [Regression definition](ai-memory-ingestion-assessment.md#v06-release-blockers) covers fresh chunk under stale capsule | S01 and deployed JAR verification |
+| P0-08 Freshness propagation | [Regression definition](ai-memory-ingestion-assessment.md#v07-release-blockers) covers fresh chunk under stale capsule | S01 and deployed JAR verification |
 | P0-09 Facet collision | [Canonical identity checks](evidence-model.md#mandatory-retrieval-safeguards) before emission and consumption | S02 and rebuild proof |
 | P0-10 Evidence independence | [Source lineage](evidence-model.md#evidence-contract) groups derivatives under common roots | S03 and independent verifier evidence |
 | P1-01 Retrieval window | Separate authoritative coverage from ranking | S03 with contradiction at rank 21 |

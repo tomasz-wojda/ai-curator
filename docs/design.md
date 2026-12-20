@@ -1,6 +1,6 @@
 # AI Curator system design
 
-**v0.6 • goal-oriented autonomous ticket resolution**
+**v0.7 • goal-oriented autonomous ticket resolution**
 
 ## Operator problem
 
@@ -16,9 +16,13 @@ An operator wants to assign an outcome once and receive a verified result. An ag
 | L3 Goal-directed | Plan dependencies, recover and continue within scope | Inspect local evidence while a remote check is unavailable |
 | L4 End-to-end | Carry an eligible goal through verification without routine intervention | Produce an evidence-backed diagnostic report without another prompt |
 
-The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.6 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
+The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.7 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
 
 ## Resolve the type of gap first
+
+For the [first pilot](pilot-contract.md), show an incomplete assignment as a draft with one pending question and remaining discovery limits. Show an activated goal only after scope, permission, plan and verification costs are bound. An expired or declined draft cannot dispatch.
+
+Show a reserved choice as pending. After [finalization](delegation-registry.md#consumption-protocol), distinguish consumed, released and uncertain delivery. Reconcile an unknown release before further use. Show report delivery separately from completion. If the bridge cannot independently confirm the message, keep C2 open and explain the missing observation.
 
 Start with [intake and normalization](goal-lifecycle.md#intake). Classify missing inputs by the authority needed to resolve them. When several categories apply, enforce every applicable restriction before selecting a step.
 
@@ -93,4 +97,4 @@ Decision v3 adds an explicit repository, service or workflow rule. For example, 
 
 ## Deferred design
 
-The [feedback event](operations.md#observability-and-feedback) records interventions for review. Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.6 dependency graph represents work steps, not a persistent graph of inferred preferences.
+The [feedback event](operations.md#observability-and-feedback) records interventions for review. Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.7 dependency graph represents work steps, not a persistent graph of inferred preferences.

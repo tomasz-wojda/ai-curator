@@ -1,6 +1,6 @@
 # Operator guidance and delegation registry
 
-**v0.6 design.** Use one local operator service with a separate store and authenticated administration channel. Deliver it with AI Curator. The runtime has a read and validation interface only. Agents, ticket tools, transcripts and memory indexes cannot issue grants. Keep the service under an operating-system identity distinct from the worker. If the deployment cannot isolate administration, automatic selection stays disabled.
+**v0.7 design.** Use one local operator service with a separate store and authenticated administration channel. Deliver it with AI Curator. The runtime may read authorized views and use a narrow conditional consumption interface. Only the operator administers grants. Agents, ticket tools, transcripts and memory indexes cannot issue grants. Keep the service under an operating-system identity distinct from the worker. If the deployment cannot isolate administration, automatic selection stays disabled.
 
 ## Three distinct permissions
 
@@ -21,6 +21,18 @@ A grant contains ID, strictly increasing version, registry revision, authenticat
 3. Revocation immediately invalidates pending use. Expiry is evaluated at lookup and consumption. Preserve a revocation marker across cleanup. Editing a log, restoring a snapshot or replaying a confirmation cannot revive an old grant.
 4. The runtime rechecks policy, mode, evidence, current ticket and pending request. The service serializes grant validation and reservation of the unique consumption ID with administrative changes. Reject stale policy, duplicate use or expired grants. Record the disposition before releasing the answer. A crash after reservation requires reconciliation, never a second use of the same request.
 5. A repeated request for the same scope requires a fresh check and distinct request ID. Log the grant identity, version, policy revision and actual outcome through the governed receipt path. A correction suspends the affected automatic path for review. It does not silently change the grant.
+
+## Consumption protocol
+
+The registry owns grant versions, reservations and final consumption status. The runtime alone records pending choices, pre-use evidence, release intent and actual disposition. The provider owns any resulting effect. Use the same protocol for v2 and v3. A resolver AUTO_APPLY response is a candidate until finalized.
+
+1. Bind a stable consumption ID to workspace, run or ticket session, correlation ID, decision or gap, answer digest, grant version, policy revision, evidence and expiry. Enforce uniqueness on both the ID and the request. Reject changed bindings. A repeated identical call returns the stored status only.
+2. Persist the pending choice. The service conditionally reserves against the current revision and returns RESERVED with a deadline capped by grant expiry. Persist the reservation and durable pre-use receipt before finalizing. Recheck the live ticket, session, mode, current evidence, fence, override and policy. On mismatch abandon the reservation and invalidate the proposal.
+3. **Finalization is consumption.** In one service transaction serialize finalize against revocation, expiry and policy revision changes. Require a live reservation, trusted receipt reference and matching current authorization. Exactly one terminal status wins, CONSUMED, REJECTED, EXPIRED or ABANDONED. Revocation before commit rejects pending use. Later revocation preserves that record and blocks affected pending actions.
+4. On lost acknowledgement or restart query status by the original ID. Resume a live reservation only after all checks. If consumed, persist the registry receipt and recheck restrictions before recording release intent. Suppress release on new restrictions. Never finalize twice or treat a consumed grant as proof of delivery.
+5. Release once to the bound request and record used, discarded or uncertain. After an interrupted release intent, reconcile against trusted receiver evidence. Quarantine unknown delivery without resend. Missing trace, status or restore continuity disables automatic use. A status lookup never grants a second answer.
+
+Fence restores through [K4 and K5](pilot-contract.md#trust-and-provider-bindings). Before acknowledging an authorization change or releasing an effect, durably advance the protected recovery journal. Treat an interrupted two-store update as uncertain until the service and journal agree. Keep the highest revisions and revocation tombstones across restore. The runtime cannot reset either.
 
 ## Precedence and failure
 

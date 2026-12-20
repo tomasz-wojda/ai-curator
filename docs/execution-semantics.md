@@ -1,6 +1,6 @@
 # Runtime contracts and execution semantics
 
-**v0.6 · documentation contract.** This profile completes the proposed [goal v1 envelope](specification.md#goal-contract). No parser, database or executable schema exists yet. Negotiate the runtime profile before dispatch. Unsupported clients retain their compatible decision workflow.
+**v0.7 · documentation contract.** This profile completes the proposed [goal v1 envelope](specification.md#goal-contract). No parser, database or executable schema exists yet. Negotiate the runtime profile before dispatch. Unsupported clients retain their compatible decision workflow.
 
 ## Checkpoint v1
 
@@ -8,8 +8,8 @@ The runtime is the sole writer. Store one transactionally consistent snapshot wi
 
 | Required group | Fields and invariants |
 |---|---|
-| Identity | checkpoint_schema_version = 1, workspace_id, ticket_key, run_id, goal_id, goal_revision, checkpoint_version, lifecycle, created_at, updated_at. The first accepted event advances version 0 to 1 |
-| Goal | Approved objective, requirement ledger, constraints, effective autonomy, permitted capabilities, policy revision, goal revision and active target revisions |
+| Identity | runtime_profile = 0.7, draft_id, phase (draft or admitted), checkpoint_schema_version = 1, workspace_id, ticket_key, run_id, goal_id and goal_revision (null until admission), checkpoint_version, lifecycle, created_at, updated_at. The first accepted event advances version 0 to 1 |
+| Goal | Before admission store [draft v1](goal-lifecycle.md#intake) with empty graph and proof sets. After admission retain the approval binding and approved objective, requirement ledger, constraints, effective autonomy, permitted capabilities, policy revision, goal revision and active target revisions |
 | Graph | Step map, criterion map, dependency and invalidation edges, branch holds, resource claims, current plan revision, outstanding verification requests |
 | Authority | Owner ID, increasing fencing token, lease deadline, active session binding and grant references. Never retain credentials or treat a stored grant as current |
 | Operations | Pending and completed operation IDs, attempts, provider references, status, receipts and reconciliation history |
@@ -22,11 +22,18 @@ A proposed checkpoint_delta can name a pending step, graph update, hold, wake, p
 
 ## Event and result contracts
 
-The goal envelope supplies run, event, revision and expected checkpoint. Each event additionally has kind, observed_at, trusted producer identity and payload. The host binds producer identity from the authenticated channel. Never trust a producer name supplied by an agent. Record receipt time separately.
+The draft or goal envelope supplies run, event and expected checkpoint. Before activation the draft ID and checkpoint bind the revision. Afterwards require goal ID and goal revision. Each event additionally has kind, observed_at, trusted producer identity and payload. The host binds producer identity from the authenticated channel. Never trust a producer name supplied by an agent. Record receipt time separately.
 
 | Kind | Required payload and effect |
 |---|---|
-| intake | Approved goal or draft reference and intake source revisions. Initialize once |
+| intake | Draft v1 and source revisions. Create once at version 1 |
+| validate, clarify, reject | Draft or goal binding, validation result and issue ID or reason. Begin validation, request missing fields or reject invalid intake |
+| activate, plan_approved | Approval reference, goal and plan revisions, graph, authority and reserves. Activate once or replace an approved plan after validation |
+| evaluate | `activation_ref` on first evaluation or prior event reference on subsequent evaluations. Accept one legal transition with validated delta or reject |
+| capability_lost, capability_restored | Capability ID, probe revision and result. Hold dependent work and enter BLOCKED if none remains. Revalidate on restoration |
+| dispatch_intent, timeout | Operation, attempt, input revision, capability and deadline. Commit send intent or classify timeout and hold uncertain effects |
+| grant_reserved, pre_use, grant_finalized, release_intent, release_result | Consumption ID, binding digest, status and receipt reference. Apply [registry protocol](delegation-registry.md#consumption-protocol) |
+| finish_limit | Hard limit and outstanding operations. End scheduling with EXHAUSTED |
 | step_result | Operation ID, attempt, step ID, target revision, outcome, effect certainty, observed time, provider receipt or explicit absence, evidence references, failure class or null |
 | decision_result | Gap and step IDs, correlation ID, decision contract version and response. Respect the [decision contract](specification.md#decision-v3) |
 | operator_reply | Pending issue ID, authenticated responder, answer or decline, effective scope and revision. Never promote implicitly |
@@ -39,6 +46,23 @@ The goal envelope supplies run, event, revision and expected checkpoint. Each ev
 
 For every event first authenticate the source and verify workspace and run identity. Return the recorded disposition for the same ID and identical input without executing it again. Reject reuse with different content. Compare checkpoint version and owner token inside the commit. A stale event cannot overwrite newer state. Reconcile a late external receipt under the current owner rather than losing evidence of an effect.
 
+### Commit and race rules
+
+Partition by workspace and run. Deduplicate authenticated events by producer and event ID against canonical typed input, including original expected version. Capture receipt time separately. One transaction compares the current token, lease, version and state, records the event digest, before and after versions, disposition, resulting state, budget delta and any transition ID, then advances N to N+1 exactly once. A result event may include its one resolver proposal in that transaction. The first activation and evaluation always commit separately. A separate evaluation gets a fresh ID. Host-only mutations also advance once without a resolver outcome. Selection of a step reserves its cost. Dispatch intent converts reservation to spent and records the attempt before sending. Never charge the same attempt twice.
+
+| Event family | Guard and state change |
+|---|---|
+| Intake, validation, activation | Absent → CREATED → VALIDATING → ACTIVE at 1, 2, 3 on the clean path. Clarification, rejection and missing provider follow the [state table](goal-lifecycle.md#durable-lifecycle) |
+| Evaluation and plan approval | Apply an allowed outcome in ACTIVE, RECOVERING or VERIFYING. Approval never clears an outstanding effect. Validate dependencies and remaining limits again |
+| Intent, timeout, result, choice and proof | Match pending identity, revision and prerequisites. Only ready authorized work can send. Record results once. Uncertain effects hold resources. Progress or failure follows the lifecycle table |
+| Reply, wake, policy or scope change | Match current issue or wake. Invalidate affected bindings before rescheduling. While held or paused retain new restrictions and observations without dispatch |
+| Pause, resume, cancel, expiry | Apply global guards and explicit exits in the lifecycle table. Reject unlisted pairs. Cancellation and expiry fence off future sends |
+| Ownership, reconciliation, feedback | Takeover atomically replaces an expired owner with a higher token. Reconcile under that token. Feedback alone cannot authorize progress |
+
+Lease renewal, inbox arrival, identical duplicates, rejected events and linked terminal observations do not advance the checkpoint. Persist received evidence independently of proposed deltas. Only a new owner claim can replace a lost token. After terminal disposition allow append-only observations outside the frozen checkpoint.
+
+If a timer and result both expect N, commit one, reject the stale delta and preserve the other observation. The current owner correlates it to the original attempt and emits a new event at the latest version with a causal link. A result supersedes a pending retry. If the timer won, check for receipts and unresolved effects again before sending. A stale cancellation still suppresses sends until authenticated and rebound or rejected. Never rebase an approval or a stale worker's command automatically.
+
 ### Step and dependency records
 
 A step has an ID, purpose, criterion IDs, prerequisites, capability ID, concrete target and revision, authority requirement, resource claims, expected observation, verifier ID, retry class, approach identity and state. States are pending, ready, dispatched, succeeded, failed, uncertain, held, invalidated or cancelled. A successful operation can still require an independent verification step.
@@ -48,7 +72,7 @@ Prerequisite edges require success, proof edges require current verifier accepta
 ### Dispatch and fencing
 
 1. Claim a workspace-scoped run lease with an increasing token. Proposed local defaults are a 30-second lease and a 10-second heartbeat. Clock uncertainty or missed renewal stops dispatch. Another owner must reconcile pending operations before resuming.
-2. Validate the current goal, checkpoint, resources, budget, cancellation, capability and action-specific permission. Persist event acceptance, transition, pending operation, resource claim and budget reservation together before contacting an adapter.
+2. Validate the current goal, checkpoint, resources, budget, cancellation, capability and action-specific permission. Persist evaluation acceptance, transition, pending operation, resource claim and budget reservation together before contacting an adapter.
 3. Bind each effect to a logical operation ID stable across retries, with distinct attempt IDs. Record target, intended effect, input revision, capability, provider idempotency key if supported, authorization reference, receipt and timestamps. Recheck owner and authorization at the dispatch boundary.
 4. Persist dispatch intent before the external call. A crash anywhere after intent leaves a possibly executed effect. Do not equate missing acknowledgement with non-execution. A local lease cannot fence an external provider on its own.
 5. Commit result and independent verification in separate events. Only the current owner advances the checkpoint. Retain an old worker’s observed receipt for reconciliation without accepting its proposed transition.
@@ -70,7 +94,7 @@ PREPARED → AUTHORIZED → DISPATCHED → SUCCEEDED → VERIFIED. A known failu
 
 ## Budgets
 
-The v0.6 runtime profile adds max_lookups and max_verification_reads to the [goal budget](specification.md#goal-v1-input). Charge each call to exactly one primary pool. Agent actions consume dispatches, context reads consume lookups, and proof or final live reads consume verification capacity. Retries also consume a per-step retry allowance. Replans consume their own counter. Count failed attempts. Resume never replenishes a limit.
+The v0.7 runtime profile requires max_lookups and max_verification_reads to the [goal budget](specification.md#goal-v1-input). Charge each call to exactly one primary pool. Agent actions consume dispatches, context reads consume lookups, and proof or final live reads consume verification capacity. Retries also consume a per-step retry allowance. Replans consume their own counter. Count failed attempts. Resume never replenishes a limit.
 
 Before optional work reserve one final read per required live source plus any mandatory reconciliation capacity. Reject a plan that cannot reserve enough proof capacity. After the last dispatch, use only reserved reads and local evaluation before the deadline. Failure to obtain a required fresh observation prevents verification. Exhausted hard limits end the run. Safety reconciliation may continue outside the goal only under its separate governed process.
 

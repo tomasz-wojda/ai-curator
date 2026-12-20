@@ -1,6 +1,6 @@
 # Evidence identity, freshness and completion
 
-**v0.6 · proposed validity rules.** A search result is a lead. A proof must establish the required fact at the correct revision, with traceable origin and sufficient authority.
+**v0.7 · proposed validity rules.** A search result is a lead. A proof must establish the required fact at the correct revision, with traceable origin and sufficient authority.
 
 ## Evidence contract
 
@@ -34,3 +34,9 @@ Example: implementation revision A is replaced by B. Unit tests, integration tes
 ## Completion receipt
 
 Before GOAL_VERIFIED, use reserved verification reads to recheck the active goal, target revisions, unresolved operations and required proofs. Record the final observation time, each required criterion and result, optional omissions, actual board and delivery status, unresolved nonblocking limitations and receipt ID. Missing final capacity, a changed target, expired evidence or an uncertain required effect prevents completion. A false positive discovered later creates a linked correction and requires a newly authorized run for further action.
+
+## Delivery and final verification
+
+For the [diagnosis pilot](pilot-contract.md#call-budget), C1 depends on current log and source revision. C2 depends on C1, current formatting authority, reviewed content and independently observed K10 delivery. Record the message ID, destination, content revision, delivery time, verifier and source revision. A missing acknowledgement holds C2 for reconciliation without resend. A changed build invalidates C1 and C2 transitively. A later correction uses a linked receipt after completion.
+
+Reserve by required observation, including mandatory reconciliation. A criterion count cannot estimate provider calls. If the channel only exposes a draft, block C2. Changing the goal to preparation requires a new approved revision. The separate completion notice cannot serve as its own proof.

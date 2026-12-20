@@ -1,6 +1,6 @@
 # Capability catalog and context acquisition
 
-**v0.6 · proposed discovery contract.** Source support does not imply a deployed or authorized capability. The runtime binds names to registered adapters outside conversational input. A missing capability blocks only work that depends on it.
+**v0.7 · proposed discovery contract.** Source support does not imply a deployed or authorized capability. The runtime binds names to registered adapters outside conversational input. A missing capability blocks only work that depends on it.
 
 ## Capability record
 
@@ -40,3 +40,7 @@ Classify the missing input before choosing a lookup. Start with the narrowest au
 | Policy or authority | Vault rules, session and authority service | Current approval receipt | Verified permission or hold. Historical similarity cannot resolve this |
 
 Track distinct source, query and revision combinations. Do not repeat an unchanged lookup after failure without new facts or a scheduled retry. Stop on sufficient evidence, denied scope, unresolvable contradiction, exhausted lookup allowance or deadline. Hold the branch and pursue independent ready work before a consolidated escalation. Never widen into another ticket’s private history to satisfy a reusable rule.
+
+## Pilot bindings
+
+Use the [K1–K11 provider matrix](pilot-contract.md#trust-and-provider-bindings) as the fixture manifest index. K6 covers ticket, service, reconciliation, delivery and closeout reads. K7 covers history. K8 covers Git and tests. K9 covers build metadata, log and diagnosis. K10 covers report delivery, receipt and review. K11 owns goal verification. K1–K5 bind the supervisor, session, control, registry and recovery services. Require the exact probe under the active profile before relying on any provider.

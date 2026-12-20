@@ -1,8 +1,8 @@
 # AI Curator technical architecture
 
-**v0.6 • proposed local architecture**
+**v0.7 • proposed local architecture**
 
-The [AI Curator Runtime](runtime-architecture.md) is the host. In the sequences below, Curator denotes its pure resolver. The runtime owns the local run store, dispatch and receipts. IDE integrations are optional clients. See the [state ownership matrix](runtime-architecture.md#state-ownership) and [dispatch protocol](execution-semantics.md#dispatch-and-fencing).
+The [AI Curator Runtime](runtime-architecture.md) is the host. In the sequences below, Curator denotes its pure resolver. The runtime owns the local run store, dispatch and receipts. The first live pilot requires the proposed [Cursor bridge](pilot-contract.md). Other clients require separate verification. See the [state ownership matrix](runtime-architecture.md#state-ownership) and [dispatch protocol](execution-semantics.md#dispatch-and-fencing).
 
 ## Goal loop
 
@@ -16,7 +16,12 @@ sequenceDiagram
     participant S as Worklog and evidence sources
     participant A as Agent
     O->>H: Objective, criteria, limits and authorized scope
-    loop Intake, result, wake or resume
+    H->>H: Create draft and validate scope, authority and reserves
+    opt Missing measurable outcome
+        H->>O: Ask once and hold draft until resolved
+    end
+    H->>H: Activate only after admission succeeds
+    loop Active evaluation, result, wake or resume
         H->>S: Read current state and attributable evidence
         S-->>H: Scoped snapshot and revision
         H->>C: Goal, event, checkpoint and trusted context
@@ -27,8 +32,8 @@ sequenceDiagram
             A-->>H: Observation, evidence or uncertain effect
         else Choice required
             H->>C: Bound decision v3 or legacy v2
-            C-->>H: Selected answer or unresolved gap
-            H->>H: Revalidate and update affected branch
+            C-->>H: Candidate answer or unresolved gap
+            H->>H: Finalize authorized choice or hold affected branch
         else Wait, replan or escalate
             H->>H: Preserve progress and schedule only permitted work
             opt Human input required
@@ -89,7 +94,13 @@ sequenceDiagram
         H->>W: Recheck live decision before use
         H->>R: Revalidate grant and reserve unique use
         alt Policy, session, decision and grant still valid
-            H->>H: Select answer once and record rationale
+            H->>H: Persist pre-use receipt and recheck bindings
+            H->>R: Conditional finalize against revocation
+            alt Confirmed consumed and still permitted
+                H->>H: Record intent and release once
+            else Rejected or uncertain
+                H->>R: Reconcile original ID without replay
+            end
         else Changed or unavailable
             H->>O: Discard answer and ask normally
         end
@@ -104,8 +115,8 @@ sequenceDiagram
 | --- | --- | --- |
 | Host | Bind profile and active mode, confirm the normal memory sweep, invoke explicitly, consume verified results once, cite sources and record disposition | If Curator cannot respond, ask through the normal workflow |
 | Worklog adapter | Read one state object, normalize supported versions and capture the decision snapshot | Reject a mismatched key, malformed output, failed command or unsupported version |
-| Memory adapter | Run the ticket CLI, consume an array and preserve source identity within the request | Fail closed on command or envelope errors. Exclude unverifiable rows |
-| Proposed host grant adapter | Read the current operator-controlled register and policy revision | No matching grant means confirmation for an eligible proposal. Failed required reads mean fallback |
+| Memory adapter | Require [K7 source health](pilot-contract.md#source-integrity), consume a read-only array and preserve source identity within the request | Fail closed on command or envelope errors. Exclude unverifiable rows |
+| Proposed host grant adapter | Read the authorized register view and use the [conditional consumption interface](delegation-registry.md#consumption-protocol) | No matching grant means confirmation for an eligible proposal. Failed required reads mean fallback |
 | Resolver | Apply the [ordered rules](specification.md#resolution-order) using verified facts and current constraints | Withhold proposals on uncertainty or conflicting evidence |
 | Response formatter | Emit one versioned object and a sanitized citation map | Drop unsafe content and withhold unsupported recommendations |
 
@@ -121,7 +132,7 @@ Worklog state and indexed memory have different update schedules. A state capsul
 
 ## Delegation boundary
 
-The register and Vault delegation capability are proposed dependencies. Keep the grant source independent of memory, ticket state and agent-controlled request fields. Only the authenticated operator can create, supersede or revoke a grant through a governed host process. The resolver gets read-only access. Negotiate [ticket v2](specification.md#input-and-output) or [decision v3](specification.md#decision-v3) explicitly at both ends. Never send an automatic result to a legacy consumer.
+The register and Vault delegation capability are proposed dependencies. Keep the grant source independent of memory, ticket state and agent-controlled request fields. Only the authenticated operator can create, supersede or revoke a grant through a governed host process. The resolver receives immutable authorized facts only. Negotiate [ticket v2](specification.md#input-and-output) or [decision v3](specification.md#decision-v3) explicitly at both ends. Never send an automatic result to a legacy consumer.
 
 The host must be able to account for every automatic selection by request, decision, grant ID and version, policy revision, reason, evidence references and actual disposition. If traceability cannot be ensured, do not consume the automatic result. Preserve one host turn record. The local operational receipt and the Vault conversation record have distinct purposes.
 
