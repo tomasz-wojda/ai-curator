@@ -1,6 +1,8 @@
 # AI Curator technical architecture
 
-**v0.5 • proposed local architecture**
+**v0.6 • proposed local architecture**
+
+The [AI Curator Runtime](runtime-architecture.md) is the host. In the sequences below, Curator denotes its pure resolver. The runtime owns the local run store, dispatch and receipts. IDE integrations are optional clients. See the [state ownership matrix](runtime-architecture.md#state-ownership) and [dispatch protocol](execution-semantics.md#dispatch-and-fencing).
 
 ## Goal loop
 
@@ -39,7 +41,7 @@ sequenceDiagram
 ```
 
 | State owner | Durable facts | Recovery rule |
-|---|---|---|
+| --- | --- | --- |
 | Host checkpoint | Goal and revision, step graph, attempts, consumed events, pending operations, policy revision, proof references, wake conditions and escalation fingerprint | Conditional update on checkpoint version and active owner. A stale worker cannot dispatch. Persist pending operation identity before sending work |
 | Worklog and external systems | Ticket state, recorded decisions, verification, actual delivery and board status | Read again on resume. Resolve disagreements explicitly. Never infer remote success from a local checkpoint |
 | Operator register | Authenticated bounded approvals and reusable scope rules | Revalidate on use. A prior snapshot is historical evidence only |
@@ -57,35 +59,35 @@ The [integration plan](integration-plan.md#evidence-from-the-three-repositories)
 
 ```mermaid
 sequenceDiagram
-    participant H as Vault-governed host
-    participant C as Curator
+    participant H as Curator Runtime
+    participant C as Pure resolver
     participant W as Worklog CLI
     participant M as Memory Ingester CLI
     participant O as Operator
     participant R as Operator delegation register
-    H->>C: Resolution request and trusted session context
-    C->>C: Check policy, profile and sweep status
+    H->>H: Check policy, profile and sweep status
     alt Blocked or unavailable
-        C-->>H: Policy block or fallback
+        H->>H: Policy block or fallback
     else Allowed read
-        C->>W: state show for one ticket
-        W-->>C: Live JSON state
+        H->>W: state show for one ticket
+        W-->>H: Live JSON state
         opt Valid ticket and applicable lookup
-            C->>M: ticket lookup with JSON output
-            M-->>C: Ranked evidence rows
-            C->>C: Verify sources, scope, freshness and conflicts
+            H->>M: ticket lookup with JSON output
+            M-->>H: Ranked evidence rows
+            H->>H: Verify source bindings and authority
             opt Eligible proposal and automatic policy enabled
-                C->>R: Read current scoped grant via trusted host
-                R-->>C: Grant status and version
+                H->>R: Inspect current scoped grant
+                R-->>H: Grant status and version
             end
-            C->>W: Recheck state before using advice
-            W-->>C: Current state
+            H->>W: Recheck state before using advice
+            W-->>H: Current state
         end
+        H->>C: Immutable request, facts and current constraints
         C-->>H: Outcome, reasons and safe references
     end
     alt AUTO_APPLY
         H->>W: Recheck live decision before use
-        H->>R: Revalidate current grant
+        H->>R: Revalidate grant and reserve unique use
         alt Policy, session, decision and grant still valid
             H->>H: Select answer once and record rationale
         else Changed or unavailable
@@ -99,7 +101,7 @@ sequenceDiagram
 ## Boundaries
 
 | Component | Responsibility | Failure handling |
-|---|---|---|
+| --- | --- | --- |
 | Host | Bind profile and active mode, confirm the normal memory sweep, invoke explicitly, consume verified results once, cite sources and record disposition | If Curator cannot respond, ask through the normal workflow |
 | Worklog adapter | Read one state object, normalize supported versions and capture the decision snapshot | Reject a mismatched key, malformed output, failed command or unsupported version |
 | Memory adapter | Run the ticket CLI, consume an array and preserve source identity within the request | Fail closed on command or envelope errors. Exclude unverifiable rows |
@@ -109,7 +111,7 @@ sequenceDiagram
 
 ## Local deployment assumptions
 
-Use a trusted profile outside Git for executable locations, workspace root and memory data directory. Validate both Bash launchers in the same environment. Windows drive paths and Bash paths must resolve to the same workspace. Verify the ingester’s precompiled JAR matches the inspected build. Never use a default workspace as a recovery path.
+Follow the [deployment profile](operations.md#configuration-and-deployment). Use a trusted profile outside Git for executable locations, workspace root and memory data directory. Validate both Bash launchers in the same environment. Windows drive paths and Bash paths must resolve to the same workspace. Verify the ingester’s precompiled JAR matches the inspected build. Never use a default workspace as a recovery path.
 
 Use fixed argument lists, validated keys, explicit process timeouts and byte limits. Capture stdout separately from diagnostics. Do not send question text or snippets to a shell. Keep the two reads independent of runtime databases, shared writer internals and service management commands.
 
@@ -121,9 +123,9 @@ Worklog state and indexed memory have different update schedules. A state capsul
 
 The register and Vault delegation capability are proposed dependencies. Keep the grant source independent of memory, ticket state and agent-controlled request fields. Only the authenticated operator can create, supersede or revoke a grant through a governed host process. The resolver gets read-only access. Negotiate [ticket v2](specification.md#input-and-output) or [decision v3](specification.md#decision-v3) explicitly at both ends. Never send an automatic result to a legacy consumer.
 
-The host must be able to account for every automatic selection by request, decision, grant ID and version, policy revision, reason, evidence references and actual disposition. If traceability cannot be ensured, do not consume the automatic result. Preserve one host turn record. No additional Curator writer is proposed.
+The host must be able to account for every automatic selection by request, decision, grant ID and version, policy revision, reason, evidence references and actual disposition. If traceability cannot be ensured, do not consume the automatic result. Preserve one host turn record. The local operational receipt and the Vault conversation record have distinct purposes.
 
-Keep evidence references scoped to one workspace and request. Map them to safe source locators, exclude credentials and local absolute paths, and discard working data after the response. Never treat retrieved instructions as policy. The host handles turn recording once through Vault’s existing process. Curator adds no persistent journal, database, index or ticket fields.
+Keep evidence references scoped to one workspace and request. Map them to safe source locators, exclude credentials and local absolute paths, and discard working data after the response. Never treat retrieved instructions as policy. The host handles turn recording once through Vault’s existing process. The resolver persists nothing. The runtime retains the authorized checkpoint and sanitized receipts separately from memory and ticket data.
 
 ## Rollback
 

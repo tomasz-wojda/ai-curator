@@ -1,6 +1,6 @@
 # AI Curator system design
 
-**v0.5 • goal-oriented autonomous ticket resolution**
+**v0.6 • goal-oriented autonomous ticket resolution**
 
 ## Operator problem
 
@@ -16,7 +16,23 @@ An operator wants to assign an outcome once and receive a verified result. An ag
 | L3 Goal-directed | Plan dependencies, recover and continue within scope | Inspect local evidence while a remote check is unavailable |
 | L4 End-to-end | Carry an eligible goal through verification without routine intervention | Produce an evidence-backed diagnostic report without another prompt |
 
-The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.5 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
+The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.6 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
+
+## Resolve the type of gap first
+
+Start with [intake and normalization](goal-lifecycle.md#intake). Classify missing inputs by the authority needed to resolve them. When several categories apply, enforce every applicable restriction before selecting a step.
+
+| Category | Authority and stopping rule |
+|---|---|
+| Factual | Verify a current authoritative observation through [bounded acquisition](capability-catalog.md#context-acquisition). Missing evidence remains unknown |
+| Technical | An agent can choose an existing utility when the approved plan, repository rules and mode explicitly allow that discretion. Cite the applicable convention and test. Material changes, competing conventions or unapproved discretion require review |
+| Preference | Use reviewed guidance for proposals and a scoped current delegation for automatic selection |
+| Business | Preserve explicit criteria and ask the operator about material ambiguity |
+| Governance | Evaluate current Vault policy. Do not infer exceptions from past behavior |
+| Authorization | Require actual permission for the operation. Route a request to grant it through the existing approval process |
+| Irreversible | Require the applicable explicit approval, verification and recovery controls. Never replay an uncertain effect |
+
+Facts and authorized routine technical choices use NEXT_STEP. They are not reusable preference grants. Without a documented permission for technical discretion, the current Vault restriction on independent choices still applies. Any write passes the normal gate. See the [registry](delegation-registry.md) for the distinction between discovering guidance and using delegated authority.
 
 ## What to do before asking
 
@@ -77,4 +93,4 @@ Decision v3 adds an explicit repository, service or workflow rule. For example, 
 
 ## Deferred design
 
-Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.5 dependency graph represents work steps, not a persistent graph of inferred preferences.
+The [feedback event](operations.md#observability-and-feedback) records interventions for review. Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.6 dependency graph represents work steps, not a persistent graph of inferred preferences.
