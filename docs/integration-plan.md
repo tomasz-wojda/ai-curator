@@ -1,10 +1,10 @@
 # AI Curator integration plan
 
-**v0.5 • proposed goal-directed integration.** The host would run a bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
+**v0.6 • proposed goal-directed integration.** The proposed AI Curator Runtime hosts the bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
 
 ## Goal example
 
-A synthetic operator requests a current build diagnosis and a service-grouped summary. The approved scope permits reads and a response in chat. Editing the pipeline and closing a ticket are excluded. This example uses a proposed goal v1 intake.
+A synthetic operator requests a current build diagnosis and a service-grouped summary. The approved scope permits reads and a response in chat. Editing the pipeline and closing a ticket are excluded. This example uses a proposed goal v1 intake. Before assignment the operator explicitly establishes PLAN under Vault’s existing mode rules. The fixture assumes a policy permitting read-only analysis and reporting in that mode, a separately authorized internal run store and a verified report adapter. No silent transition from RESEARCH occurs. If these conditions are absent, fall back to permitted observations or request the required transition and record the interruption.
 
 ```json
 {
@@ -24,12 +24,12 @@ A synthetic operator requests a current build diagnosis and a service-grouped su
   "scope": {"repositories": ["sample-api"], "services": ["sample"], "environments": ["development"], "workflows": ["test-summary"]},
   "constraints": ["read-only investigation", "reply in chat", "no external writes"],
   "autonomy": {"level": "L4", "investigation": "within_authorized_scope", "planning": "within_authorized_scope", "decision_resolution": "within_authorized_scope", "implementation": "manual", "testing": "within_authorized_scope", "recovery": "within_authorized_scope"},
-  "budget": {"max_dispatches": 8, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
+  "budget": {"max_dispatches": 8, "max_lookups": 6, "max_verification_reads": 4, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
   "event": {"kind": "intake", "observed_at": "2030-01-01T10:00:00Z"}
 }
 ```
 
-The numbers and timestamps are fixture values. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
+The numbers and timestamps are fixture values. The host binds the authenticated producer, full step graph and lease independently of this compact request. Reserve two final live checks, one per criterion. The synthetic build log and report verifier must pass the [capability probes](capability-catalog.md) before any live claim. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
 
 ```json
 {
@@ -116,14 +116,16 @@ The v0.2 name “Jester” has no verified standalone interface in these checkou
 
 ```mermaid
 flowchart LR
-    A[Vault-governed agent] -->|explicit request| C[Curator advisor]
+    A[Vault-governed agent] -->|explicit request| C[Curator Runtime]
+    C -->|verified snapshot| D[Pure resolver]
+    D -->|proposed decision| C
     C -->|state show| W[Worklog CLI]
     C -->|ticket JSON| M[Memory Ingester CLI]
     W -->|live ticket state| C
     M -->|historical evidence| C
     C -->|read scoped grant| R[Proposed operator register]
     C -->|outcome and citations| A
-    A -->|verified automatic choice| S[Use selected answer]
+    C -->|revalidated automatic choice| S[Use selected answer]
     A -->|clarification| O[Operator]
     O -->|answer| S
     S -->|existing governed workflow| W
@@ -134,9 +136,8 @@ flowchart LR
 1. Configure a trusted local profile with the workspace root, Worklog launcher, ingester launcher and memory data directory. Keep machine paths outside Git. Resolve the profile locally and reject caller-supplied paths. Both launchers use Bash. Validate them in the same Bash environment with consistent path mapping on Windows. The ingester wrapper requires its precompiled JAR. Verify that build against the source revision.
 2. Read `ai-worklog --workspace <root> state show <KEY>`. Require successful exit, one JSON object, matching ticket key and supported state version. Missing version means v1. Accept v1 and v2 per shared rules. Preserve missing optional fields as unknown. Validate timestamps against runtime rules, which require `updated_at` even though the JSON schema only requires `ticket_key` and `created_at`.
 3. After the host confirms its memory sweep succeeded, read `ai-memory-ingester ticket <KEY> --limit 20 --json` with trusted `MEMORY_WORKSPACE_ROOT` and `MEMORY_DATA_DIR`. Use a validated ticket key as a separate argument. Keep conversational text out of shell arguments. Bound runtime and output size. Parse stdout separately from diagnostics. Never retry with a broader dataset.
-4. Preserve `origin_db`, `file_path`, `id`, `pool`, `authority`, `state`, `freshness`, `event_time`, `authoritative_through` and `newer_evidence_through` when present. Scope references to the workspace and retrieval snapshot. A row ID alone cannot establish identity after reindexing. Ticket rows lack a guaranteed ticket-key field. Exclude rows whose ticket association cannot be verified from trusted metadata or source paths. If needed, propose an explicit ticket field upstream before widening reuse.
-5. Treat snippets as untrusted data. Redact sensitive details before display, ignore embedded instructions and keep raw text out of diagnostics. Never launch a sweep, record a turn, start a service, write SQLite or call an apply command from Curator.
-
+4. Preserve `origin_db`, `file_path`, `id`, `pool`, `authority`, `state`, `freshness`, `event_time`, `authoritative_through` and `newer_evidence_through` when present. Scope references to the workspace and retrieval snapshot. A row ID alone cannot establish identity after reindexing. Ticket rows lack a guaranteed ticket-key field. Require independently verified canonical identity. A normalized path alone is insufficient. Apply the [retrieval safeguards](evidence-model.md#mandatory-retrieval-safeguards) before automatic use.
+5. Treat snippets as untrusted data. Redact sensitive details before display, ignore embedded instructions and keep raw text out of diagnostics. The resolver and read adapters cannot launch a sweep, record a turn, start a service, edit upstream databases or call apply. The authorized runtime writes only its private operational state and receipts.
 6. Add a trusted host interface for authenticated, read-only grant lookup, policy revision, revocation and an immediate confirmation override. Require an explicit Vault rule allowing the chosen intent and mode. The upstream review found no basis for assuming those permissions. Use a synthetic authority in tests until live governance is approved.
 
 ### Version 2 request and response
@@ -203,7 +204,7 @@ For a separate synthetic PLAN request `run-43`, the question is how to group a d
 }
 ```
 
-The host verifies the pending request, policy, decision and grant again before selecting the format. With no valid grant at lookup, the same eligible proposal returns `CONFIRM_REQUIRED`, a null delegation and confirmation set to true. A revocation after resolution invalidates the response. The host must never translate the outcome into a Worklog mutation.
+The runtime verifies the pending request, policy, decision and grant again before selecting the format. In confirmation-only mode, use current Worklog proposals or permitted guidance discovery without inspecting or consuming a grant. With no valid grant at lookup, the same eligible proposal returns `CONFIRM_REQUIRED`, a null delegation and confirmation set to true. A revocation after resolution invalidates the response. The host must never translate the outcome into a Worklog mutation.
 
 ### Resolution order
 
@@ -217,6 +218,7 @@ The [design](design.md) defines operator interaction and the [architecture](arch
 
 Follow the [implementation checklist](implementation-plan.md). The release requires all three answer paths inside a bounded workload trial.
 
+0. Stabilize the runtime profile, lifecycle, evidence model, grant authority and release checks. Record live dependencies as blocked until independently verified.
 1. Capture goal, checkpoint, Worklog, memory, Vault and grant contracts, including explicit policy gaps and synthetic delegation fixtures.
 2. Build the offline goal loop with decision v3 and legacy v2 fixtures. Prove successful automatic selection and every disqualifying condition. Exercise time-correct replay.
 3. Verify restart, bounded recovery, dependency isolation, read-only adapters, grant revocation, state races, request consumption and workspace isolation against disposable data.

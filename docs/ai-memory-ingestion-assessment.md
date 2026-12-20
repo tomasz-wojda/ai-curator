@@ -1,6 +1,6 @@
 # AI Memory Ingester suitability assessment
 
-**v0.5 • source review of the ticket path • runtime evaluation pending**
+**v0.6 • source review of the ticket path • runtime evaluation pending**
 
 The original assessment protocol is preserved in AI Curator revision `e5f1853`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
@@ -37,6 +37,17 @@ A reusable preference travels through the authenticated operator register. Keep 
 For each replay event retain original source lineage, observed time, availability time, scope and target revision. Only facts available at that event count. Test a future approval, a stale proof, an amended goal, a reindexed row, a same-key foreign workspace and two distinct keys sharing a normalized facet. See [M3 and the ticket identity checks](upstream-changes.md#4-ai-memory-ingester).
 
 If retrieval fails, mark the dependent choice unavailable. Continue independent checks supported by other live evidence when policy permits. Do not infer completion from an old capsule or broaden the query.
+
+## v0.6 release blockers
+
+| Finding | Source evidence at ab42a57 | Required behavior |
+|---|---|---|
+| Freshness propagation | `lib/TicketRetrieval.groovy` line 61 emits authoritative. `lib/MemoryRetrieval.groovy` line 553 checks authority. The inspected `tests/test_retrieval_suite.groovy` fixture near line 197 already labels a chunk stale | Start with a fresh chunk under a stale capsule. Verify effective status through fusion and CLI output. Treat the source mismatch as a risk pending reproduction |
+| Identity collision | `lib/TicketKey.groovy` and `lib/WorklogEmitter.groovy` use a reduced facet | Test AB1-23 and AB-123 on emission, retrieval, neighbors and rebuild. No fallback to a path match alone |
+| Circular corroboration | Capsules, worklog chunks, turn projections and receipts may share a root | Group by verified origin. A derivative cannot independently confirm its own parent |
+| Bounded conflicts | A fixed ticket window can omit contrary material | Test rank 21 with a limit of 20. Require separate current authoritative coverage or withhold automation |
+
+Use the [evidence model](evidence-model.md) and [stabilization cases](implementation-plan.md#stabilization-regression-cases). A clean source review cannot clear these runtime checks.
 
 ## Verification protocol
 

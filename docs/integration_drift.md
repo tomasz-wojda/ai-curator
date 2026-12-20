@@ -1,5 +1,44 @@
 # AI Curator integration drift log
 
+## v0.6 — Architecture and contract stabilization
+
+**Baseline** — `9b46487` preserved the [v0.5 pre-implementation assessment](assessment_gaps_v0.5.md). The [current register](assessment_gaps.md#v05-finding-disposition) maps its ten P0 findings, five P1 findings, six inconsistencies and remaining recommendations to proposed decisions and pending tests. This is a documentation revision. No upstream defect, runtime capability or authorization has been verified by this change.
+
+### Decisions that supersede v0.5
+
+| Area | Previous assumption | Current design and migration consequence |
+|---|---|---|
+| Host | An unspecified client keeps the goal alive | AI Curator Runtime is a local CLI supervisor. An IDE is a client. Timers run while the supervisor is alive. Restart is explicit |
+| Persistence | Host checkpoint and receipt behavior described in prose | A private per-workspace transactional run store holds versioned events, counters, leases and receipts. Pure evaluation stays read-only. No agent writes to ticket state |
+| Authority | Trusted host and register assumed | Separate operator service with authenticated administration, reviewed guidance, restricted grant lookup and conditional use. Unverified identity prevents automation |
+| Modes | The demonstration used PLAN without defining entry | The operator establishes PLAN before assignment. No automatic transition is added to Vault. Compare a RESEARCH control |
+| Intake | A well-formed goal arrived from the caller | Normalize ticket facts, constraints and acceptance criteria before activation. Ask about ambiguous business scope. Keep mandatory checks separate from optional work |
+| Decision scope | Missing answers often required proposals | Facts and explicitly authorized routine technical discretion use step evaluation. Preferences use the decision contract. Permissions retain the Write Gate |
+| Lifecycle | Transition names also implied durable state | Persist goal, branch and operation states separately. Fence stale workers, deduplicate events and reconcile ambiguous effects |
+| Budgets | One dispatch budget could leave no final recheck | Negotiate lookup and verification limits alongside dispatches, retries, replans and deadline. Reserve proof capacity. Old incomplete goal fixtures require explicit upgrade |
+| Worklog | Overlapping next actions, locks, progress and timestamp invalidation | Define one writer per fact. Reject stale responses. Allow one bounded refresh for bookkeeping churn and verify structured facts independently |
+| Memory | Top-ranked evidence could appear current or independent | Verify canonical ticket, root provenance, freshness and contradiction coverage. Exclude ambiguous rows. Test the authoritative versus authority mismatch before trusting the deployed path |
+| Completion | Invalidation scope unclear | Traverse artifact and criterion dependencies. Require a live final receipt and report board state separately |
+| Learning | Deferred without a durable feedback format | Record scoped corrections and outcomes. No implicit promotion, inferred global preferences or additional conversational writer |
+
+### Document and test coverage
+
+The [guide](README.md#architecture-stabilization) indexes seven new references. Runtime architecture includes ownership. Goal lifecycle includes intake. Execution semantics includes event and checkpoint fields. The register, capability catalog and evidence model cover authorization and discovery. Operations consolidates deployment, configuration, tracing, feedback, evaluation, migration and rollback.
+
+The root README, agent guidance, design, architecture and specification now identify the supervisor and governing contracts. The integration example reserves verification capacity. The upstream and ingestion plans define the provider, governance and retrieval regressions. The existing vision and assessment are preserved as historical text.
+
+Phase 0 adds 15 checklist items and eight acceptance criteria. The six-phase roadmap now has 73 tasks and 40 criteria. Twelve stabilization cases supplement 18 decision and 13 goal cases. Passing a paper review does not certify the 43 runtime cases.
+
+### Release boundary
+
+The v0.6 profile refines draft goal v1 before implementation. Preserve decision v2 and v3 identities and Worklog state versions. Reject unnegotiated goal limits rather than silently filling them. Roll back by disabling consumption and dispatch, reconciling effects and preserving the most recent revocations. See [operations](operations.md#migration-and-rollback).
+
+Live rollout still depends on host permissions, storage isolation, a working adapter, registry tests, a verified evidence path, approved policy and measured release gates. A confirmation-only fallback remains available wherever supported.
+
+---
+
+## Historical baseline — v0.5
+
 ## v0.5 — Goal-oriented autonomous ticket resolution
 
 **Baseline** — `84997b5` captured the [operator’s vision](ai-curator.md). The vision stays verbatim. This entry records the documentation changes proposed against that baseline. No release, live permission, installed scheduler or completed test is implied. Earlier sections describe historical constraints.

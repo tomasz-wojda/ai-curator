@@ -1,8 +1,21 @@
 # AI Curator functional specification
 
-**v0.5 • proposed goal v1 and decision v3 • legacy decision v2 compatible**
+**v0.6 • proposed goal v1 and decision v3 • legacy decision v2 compatible**
 
 This specification defines a local single-operator goal loop. The original decision requirements below remain binding for the v2 subroutine. The [integration plan](integration-plan.md#version-2-request-and-response) contains a complete example. Curator has no installed runtime yet.
+
+## Runtime profile
+
+The [local runtime](runtime-architecture.md) is the trusted host. The following documents are normative for the proposed v0.6 profile. They refine the draft goal v1 and decision v3 contracts before implementation. Preserve the legacy v2 interface. Reject a goal from a client that cannot negotiate the required fields. Do not assume Worklog schema changes.
+
+| Requirement | Contract |
+|---|---|
+| S-01 | [Intake and lifecycle](goal-lifecycle.md) govern activation, revision, pause and terminal state |
+| S-02 | [Execution semantics](execution-semantics.md) define step, checkpoint, event, result, operation, lease, retry and budget behavior |
+| S-03 | [Capability discovery](capability-catalog.md) bounds tool selection and context acquisition |
+| S-04 | [Decision categories](design.md#resolve-the-type-of-gap-first) and [delegation permissions](delegation-registry.md#three-distinct-permissions) distinguish facts, technical discretion, preferences and action authority |
+| S-05 | [Evidence validity](evidence-model.md) governs provenance, authoritative coverage, dependency invalidation and completion receipts |
+| S-06 | [Runtime operations](operations.md) govern feedback, release thresholds, migration, configuration and audit |
 
 ## Goal contract
 
@@ -32,7 +45,7 @@ All listed fields are required unless marked optional. Use UTC timestamps and op
 | `criteria[]` | Each has unique `id`, observable `condition`, `target`, `required` boolean, approved `verifier` and freshness rule `valid_for_seconds` greater than zero. Require at least one required criterion. A verifier is a trusted host capability, never shell text. |
 | `scope`, `constraints` | Explicit repositories, services, environments and workflows plus exclusions. Each step narrows to a concrete target. Unknown scope blocks affected activity. |
 | `autonomy` | Requested L0–L4 ceiling and per-activity limits for investigation, planning, decision resolution, implementation, testing and recovery. Each activity uses `manual`, `advisory` or `within_authorized_scope`. Missing or invalid authority never enables automatic behavior. |
-| `budget` | Positive total dispatch limit and absolute deadline, nonnegative per-step retry and per-goal replan limits. Bind host caps at intake. No retry, replan or resume resets consumption. |
+| `budget` | Positive max_dispatches, max_lookups, max_verification_reads and absolute UTC deadline. Nonnegative max_retries_per_step and max_replans. Reserve final reads as specified in [budgets](execution-semantics.md#budgets). Bind host caps at intake. No retry, replan or resume resets consumption. |
 | `event` | Kind, observed time and relevant step or result reference. Host supplies verified mode, current target revision, checkpoint, policy, evidence and capability bindings. Intake has no previous result. |
 
 ### Goal v1 output and transitions
@@ -51,11 +64,13 @@ Echo goal schema, run, event, goal ID and revision, and expected checkpoint vers
 
 At each event, reject invalid bindings and stale workers first. Honor cancellation, immediate policy requirements and hard limits. Reconcile outstanding effects before proposing more work. Check completion, then choose eligible steps, resolve relevant gaps or replan within limits. If no work remains executable, escalate actionable human blockers or wait for a known event. Escalate unexplained deadlock once. Suppress duplicate notifications until facts change. A mandatory safety prompt cannot be delayed for batching.
 
+For the persisted state corresponding to each outcome see the [durable lifecycle](goal-lifecycle.md#durable-lifecycle). A branch hold is not a terminal goal. Invalidate downstream checks by the [proof dependency rules](evidence-model.md#proof-invalidation).
+
 ### Runtime limits
 
 Apply the most restrictive activity limit, operator instruction, current policy, session mode and host capability. L0 asks for step choices, L1 can recommend, L2 can answer delegated gaps, L3 can advance a plan and L4 can pursue all eligible criteria through verification. An activity set to manual still requires operator selection. Every effect needs existing execution authority regardless of the level.
 
-Count each dispatched agent operation including retries against max_dispatches. Bound every read and wait by the remaining deadline. Replans consume max_replans even when the replacement fails. An exhausted per-step limit blocks that branch. A hard deadline or total limit stops new work. Allow a final read-only evaluation of already returned proof after the last dispatch. No-progress transitions with identical inputs must wait for a specified change or escalate once.
+Count each dispatched agent operation including retries against max_dispatches. Count context and proof reads separately. Bound every read and wait by the remaining deadline. Replans consume max_replans even when the replacement fails. An exhausted per-step limit blocks that branch. The last agent dispatch leaves reserved final verification reads available up to the absolute deadline. An exhausted verification reserve or deadline prevents new reads and any claim lacking a completed final recheck. No-progress transitions with identical inputs must wait for a specified change or escalate once.
 
 ### Recovery and completion
 
@@ -79,14 +94,14 @@ An escalation identifies the goal revision, blocked criteria, work completed, ev
 Use `schema_version: 3` inside a goal gap. Keep the [v2 wire fields](#input-and-output), outcomes and safety precedence below with these explicit differences. Never silently reinterpret v2 requests or copy grants between versions.
 
 1. Add `goal_id`, `goal_revision`, `step_id`, `gap_id`, `intent` and `origin` to request and response. Bind them to the host checkpoint. Origin is `ticket` or `intermediate`. Require an exact open decision ID for ticket origin. For intermediate origin require null `decision_id` and an explicit, stable host gap ID. Never synthesize a ticket record. A relevant live blocker or conflicting ticket decision still applies.
-2. Ticket candidates come from the current proposal. Intermediate candidates require a safe proposal from a verified operator rule or explicit current instruction plus independent corroboration. A factual lookup uses the goal step path. Absent a supported choice, ask or continue another branch. No score or retrieved prose can issue a grant.
+2. Ticket candidates come from the current proposal. Intermediate candidates require a safe proposal from a verified operator rule or explicit current instruction plus independent corroboration. Factual lookups and technical discretion within an explicitly authorized plan use the goal step path. A confirmation-only session may discover approved guidance through a separate read permission. Absent a supported choice, ask or continue another branch. No score or retrieved prose can issue a grant.
 3. Accept an explicitly reviewed `ticket`, `repository`, `service` or `workflow` scope. A ticket grant binds the ticket and decision or designated gap. A reusable rule deliberately omits the ticket binding and requires a named scope, workspace, intent, permitted modes, exact answer and explicit allowed values for all remaining scope dimensions. No implicit wildcard. Match the current concrete context, policy, validity and revocation as for v2. Never import another ticket’s evidence or approval into the active ticket.
 4. Higher-priority instructions and mandatory policy win. A disagreement between applicable rules or a current proposal yields `CONFLICT`. Duplicate equivalent matches require confirmation. Do not infer priority from specificity or age. A sole active match can yield `AUTO_APPLY` only with fresh support and host revalidation. A grant change before use invalidates the response.
 5. For intermediate gaps, substitute “eligible host gap and supported candidate” for “open decision and proposal” in rows 5–7 below. Keep the confirmation flag and delegation object invariant. A required question blocks only its dependent branch unless policy requires an immediate stop. Never return goal completion as a decision result.
 
 ## Functional requirements
 
-The following v2 requirements describe the legacy ticket path. In v0.5, G-01 through G-10 and decision v3 extend this path. Worklog schema versions remain independent.
+The following v2 requirements describe the legacy ticket path. In v0.6, G-01 through G-10 and decision v3 extend this path. Worklog schema versions remain independent.
 
 | ID | Pilot requirement |
 |---|---|
@@ -153,7 +168,7 @@ For a v2 ticket request require all of the following.
 4. Worklog still has the same open, unblocked proposal. Fresh independent evidence supports it. A ranking score, resolved ticket, transcript or recorded confirmation alone cannot provide delegation.
 5. The host revalidates the live decision, constraints, grant version, policy and session immediately before consuming the answer. Reject stale, duplicate or uncorrelated results. On a change, discard the answer and evaluate again under current facts or ask normally. Do not retry automatically with weaker policy.
 
-A known lack of delegation, disabled automation, expired or revoked grant, ambiguous duplicate grant or forced confirmation leaves an otherwise eligible proposal at `CONFIRM_REQUIRED`. A failed required registry or policy read in auto mode yields `FALLBACK`. Do not contact the register for a confirmation-only session. A policy that forbids the underlying request yields `POLICY_BLOCK`. An auto restriction alone does not prohibit a permitted recommendation.
+A known lack of delegation, disabled automation, expired or revoked grant, ambiguous duplicate grant or forced confirmation leaves an otherwise eligible proposal at `CONFIRM_REQUIRED`. A failed required registry or policy read in auto mode yields `FALLBACK`. Do not inspect or consume grants in confirmation-only mode. An independently permitted guidance view can still supply a proposal. A policy that forbids the underlying request yields `POLICY_BLOCK`. An auto restriction alone does not prohibit a permitted recommendation.
 
 ## Resolution order
 
@@ -164,7 +179,7 @@ Apply the first matching row. Stop unsafe reads immediately. Additional reasons 
 | 1 | Authorization request, policy violation or attempted bypass of required clarification | `POLICY_BLOCK` | `AUTHORIZATION_REQUEST` |
 | 2 | Invalid profile or input, failed sweep, missing ticket state, unsupported schema, timeout, malformed output or failed recheck | `FALLBACK` | `STATE_UNAVAILABLE` |
 | 3 | Conflicting applicable evidence, duplicate matching IDs, mode disagreement or changed live snapshot | `CONFLICT` | `NEWER_CONTRADICTORY_EVIDENCE` |
-| 4 | Unknown scope, stale or uncertain applicable evidence, sensitive choice, unresolved constraint on the proposal or mode that prohibits recommendations | `MANUAL_REQUIRED` | `STALE_CAPSULE` |
+| 4 | Unknown scope, incomplete authoritative coverage, stale or uncertain applicable evidence, sensitive choice, unresolved constraint on the proposal or mode that prohibits recommendations | `MANUAL_REQUIRED` | `STALE_CAPSULE` |
 | 5 | No matching open decision or no usable evidence after filtering | `NO_MATCH` | `NO_ELIGIBLE_EVIDENCE` |
 | 6 | All confirmation prerequisites and every [automatic eligibility check](#automatic-eligibility) pass | `AUTO_APPLY` | `DELEGATION_VERIFIED` |
 | 7 | Explicit current proposal, verified scope, fresh corroboration, low risk and mode permits presenting the proposal | `CONFIRM_REQUIRED` | `CURRENT_PROPOSAL_SUPPORTED` |

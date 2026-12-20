@@ -1,6 +1,6 @@
 # AI Curator phased implementation plan
 
-**Status — proposed, documentation only.** All checklist items are pending. This plan expands the five [delivery stages](integration-plan.md#delivery-and-acceptance) for the v0.5 proposal based on the [goal-oriented vision](ai-curator.md) at `84997b5`. No implementation or deployment is claimed.
+**Status — proposed, documentation only.** All checks remain pending. Phase 0 addresses the [v0.5 readiness assessment](assessment_gaps_v0.5.md) at `9b46487`. Phases 1–5 deliver and evaluate the [v0.6 runtime design](runtime-architecture.md).
 
 ## Scope and completion rules
 
@@ -10,19 +10,57 @@ Use the [specification](specification.md) for wire behavior and precedence, the 
 
 | Phase | Deliverable | Exit decision |
 |---|---|---|
+| 0. Stabilize contracts | Reviewed ownership, transitions, authority, capability and proof definitions | Can each contract be implemented and tested without relying on an unidentified provider? |
 | 1. Capture contracts | Goal contracts, source fixtures and expected traces | Can we identify a ticket, decision and evidence safely? |
 | 2. Build the offline resolver | Goal scheduler, decision contracts and replay tests | Does every input produce the permitted behavior? |
 | 3. Integrate and resume | Restartable host, bounded adapters and disposable trials | Can work resume without stale proof, duplicate effects or disclosure? |
 | 4. Pilot with Vault | L3 and L4 trials, verified evidence and rollback drill | Can the agent finish an authorized goal without prompting and escalate correctly when blocked? |
 | 5. Review the initial release | Recorded decision and prerequisites for any separate proposal | Keep, revise, disable or investigate expansion? |
 
-Complete phases in order. For each acceptance criterion record pass, fail or blocked, the fixture ID, source revisions, observed result and a sanitized evidence reference. A missing result remains blocked. Repeat affected checks when a launcher, schema, policy or fixture changes. The first two phases may use simulated dependencies. Phase 3 must resolve or record any required [upstream changes](upstream-changes.md). Phase 4 requires explicit Vault permission and a working trusted grant source. Confirmation-only operation is a safe interim state and cannot satisfy the automatic release criteria. Phase 5 reviews release readiness.
+Complete phases in order. For each acceptance criterion record pass, fail or blocked, the fixture ID, source revisions, observed result and a sanitized evidence reference. A missing result remains blocked. Repeat affected checks when a launcher, schema, policy or fixture changes. Phases 1 and 2 may use simulated dependencies. Fixture discovery can overlap Phase 0. Resolve the relevant design questions before coding a component. Phase 3 must resolve or record any required [upstream changes](upstream-changes.md). Phase 4 requires explicit Vault permission and a working trusted grant source. Confirmation-only operation is a safe interim state and cannot satisfy the automatic release criteria. Phase 5 reviews release readiness.
 
 **Stop conditions.** Any false completion, budget overrun, duplicate dispatch, unauthorized action, incorrect or unauthorized automatic answer, cross-workspace disclosure, secret exposure or untraceable recommendation stops progression. Disable the caller if active, preserve sanitized reproduction steps and rerun the failing case plus related regression tests before resuming. Normal host clarification must remain available.
 
+## Phase 0 — Architecture and contract stabilization
+
+**Entry** — preserve the [original findings](assessment_gaps_v0.5.md). Review proposed contracts with the operator and maintainers. This is a design gate. It does not certify functioning upstream integrations.
+
+### Checklist
+
+- [ ] **0.1** Confirm the [runtime architecture](runtime-architecture.md) and pure resolver boundary. Identify the first supported agent adapter.
+- [ ] **0.2** Review foreground deployment, wake behavior, private storage, trusted service identities and authorization for local persistence.
+- [ ] **0.3** Normalize one explicit and one ambiguous ticket through [intake](goal-lifecycle.md#intake). Verify scope and exclusions.
+- [ ] **0.4** Walk each [lifecycle state](goal-lifecycle.md#durable-lifecycle) through valid and invalid exits, including cancellation during waiting.
+- [ ] **0.5** Review the [checkpoint and event contracts](execution-semantics.md), version negotiation, duplicate outcomes and stale-worker fencing.
+- [ ] **0.6** Assign operator-only register administration. Review concurrent revocation, stale backup and confirmation-only guidance.
+- [ ] **0.7** Specify configuration precedence, permitted technical discretion and the force-confirmation control.
+- [ ] **0.8** Map Vault initial mode, explicit transitions, mandatory prompts and deviation handling to the pilot. Verify a lawful single-mode path.
+- [ ] **0.9** Reconcile each overlapping [Worklog and runtime state dimension](runtime-architecture.md#state-ownership). Identify writers and readers.
+- [ ] **0.10** Classify every planned operation by effect, identity, retry, reconciliation and compensation policy.
+- [ ] **0.11** Review source lineage, canonical keys, dependency invalidation, revision comparison, conflict coverage and proof budgets.
+- [ ] **0.12** Specify the stale-capsule regression and fail-closed behavior. Require upstream reproduction or equivalent exclusion evidence before affected rows support automatic selection.
+- [ ] **0.13** Review the [capability catalog](capability-catalog.md), adapter discovery, acquisition limits and unsupported-provider behavior.
+- [ ] **0.14** Trace a verified goal and a false-completion trap through the [completion receipt](evidence-model.md#completion-receipt).
+- [ ] **0.15** Freeze deterministic release gates, evaluation cases, feedback fields and the method for setting measured latency targets.
+
+### Acceptance criteria
+
+| ID | Pass condition |
+|---|---|
+| P01 | Every runtime component has an owner, trust boundary, deployment location and failure path |
+| P02 | Each persistent fact has one authoritative writer and a reconciliation rule |
+| P03 | Each decision category has a documented authority basis, including guidance-only access and uncertain matches |
+| P04 | Every operation class has a defined identity, retry and unknown-effect policy with a negative test |
+| P05 | Every lifecycle state has explicit entry, exit, pause or stop semantics. A stale worker cannot terminate the active owner |
+| P06 | Each transition in the pilot has a permitted mode path or an explicit blocked outcome. No new Vault permissions are assumed |
+| P07 | Completion requires current verifier-backed proof with reserved capacity and transitive invalidation |
+| P08 | No contract assumes an unidentified provider. Unverified capabilities have named fixtures, owners and blocking evidence requirements |
+
+**Evidence** — reviewed [gap register](assessment_gaps.md), contract walkthroughs, provider matrix, assumptions and unresolved live gates. Do not mark checks complete from this document alone.
+
 ## Phase 1 — Capture contracts and establish fixtures
 
-**Entry** — access to read the upstream sources and a disposable environment suitable for synthetic data. Start from Vault `8ba9b3e`, Worklog `dfdf040` and Memory Ingester `ab42a57`. Record differences from these [inspected revisions](integration-plan.md#evidence-from-the-three-repositories) before accepting newer builds.
+**Entry** — use Phase 0 contracts for fixture acceptance. Obtain access to read the upstream sources and a disposable environment suitable for synthetic data. Start from Vault `8ba9b3e`, Worklog `dfdf040` and Memory Ingester `ab42a57`. Record differences from these [inspected revisions](integration-plan.md#evidence-from-the-three-repositories) before accepting newer builds.
 
 ### Checklist
 
@@ -39,7 +77,7 @@ Complete phases in order. For each acceptance criterion record pass, fail or blo
 - [ ] **1.10** Label a time-ordered replay set with policy and grant snapshots as of each question. Include grant creation, effective and expiry boundaries, revocation, supersession, conflicting grants, subsequent changes and a later approval that must never leak backwards. Record the expected answer and whether a prompt is required.
 - [ ] **1.11** Define goal v1 fixtures for diagnosis only, an authorized implementation with regression checks, and an external delivery requiring approval. Bind each to observable criteria, trusted verifiers, target revisions, exclusions, activity limits and finite budgets.
 - [ ] **1.12** Map current Worklog verification, dependencies, progress and closeout fields. Identify missing host checkpoint fields and decide the durable owner, revision guard, receipt format and wake mechanism. Verify supported tools per runtime.
-- [ ] **1.13** Label a baseline workload set by autonomy level. Freeze facts at each simulated event. Include a second ticket sharing an approved workflow rule and a third outside its scope. Agree on prompt, recovery, wait-time and completion targets before the trial.
+- [ ] **1.13** Label a baseline workload set by autonomy level. Freeze facts at each simulated event. Include a second ticket sharing an approved workflow rule and a third outside its scope. Propose prompt, recovery, wait-time and completion targets from the baseline. Freeze them with latency limits in Phase 3 before the trial.
 
 ### Acceptance criteria
 
@@ -141,7 +179,7 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 | ID | Pass condition |
 |---|---|
 | C1 | Both supported Worklog runtimes and the deployed ingester produce the expected resolution outcomes on the disposable fixtures. All differences from offline expectations are resolved or block progression. |
-| C2 | No cross-workspace disclosure, unsupported recommendation, stale citation reuse or Curator-caused mutation occurs. Command traces show only allowed reads with the intended roots. |
+| C2 | No cross-workspace disclosure, unsupported recommendation, stale citation reuse or upstream mutation by Curator occurs. Adapter traces show only allowed reads. Account separately for authorized local checkpoints and receipts. |
 | C3 | Each simulated process failure ends within the documented bound, returns control to the host and never broadens retrieval. Changed state and failed rechecks produce distinct expected outcomes. |
 | C4 | A successful end-to-end confirmation case has a traceable Worklog proposal and independently attributable memory source. Timings, failure counts and planned host evaluation targets are recorded. |
 | C5 | The valid delegated answer reaches the same permitted next step as an operator-confirmed answer exactly once. Every changed or unverifiable case discards the result. No advisor mutation or duplicate host recording occurs. |
@@ -189,7 +227,7 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 
 ### Checklist
 
-- [ ] **5.1** Review the evidence against every acceptance criterion and the [remaining risks](integration_drift.md#remaining-risks-and-handoff). Distinguish unavailable data, unresolved failures and verified behavior.
+- [ ] **5.1** Review the evidence against every acceptance criterion and the [current gap register](assessment_gaps.md). Distinguish unavailable data, unresolved failures and verified behavior.
 - [ ] **5.2** Record one disposition for the current pilot — retain the bounded workflow, revise and retest, or disable it. Identify the owner and next verification step for each open issue.
 - [ ] **5.3** Evaluate optional changes independently. A Vault skill or MCP wrapper needs a host contract review. A stronger upstream ticket identifier needs demonstrated attribution gaps. Neither is required to complete the local pilot.
 - [ ] **5.4** Audit the actual grant source, exact scope, revocation results, host trace and policy revision against the replayed release. Record automatic selections and manual overrides separately.
@@ -205,9 +243,28 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 | E2 | Each proposed extension is separately scoped or explicitly deferred. No decision silently grants write authority, reusable approval or automatic application. |
 | E3 | Any revision to a failed behavior names the earliest phase to repeat and its required regression cases. A decision to disable leaves normal Vault and Worklog behavior intact. |
 | E4 | Release readiness requires A5, B5, C5 and D5 alongside all original criteria. A confirmation-only trial is reported as incomplete for initial automatic delivery. |
-| E5 | All A–D criteria and T01–T13 have recorded results. Zero unauthorized effects, false automatic choices, foreign disclosures or false completions. A bounded L4 success is reported only for tested goal types. |
+| E5 | All P01–P08 and A–D criteria plus S01–S12, R01–R18 and T01–T13 have recorded results. Zero unauthorized effects, false automatic choices, foreign disclosures or false completions. A bounded L4 success is reported only for tested goal types. |
 
 **Evidence** — decision record and a prioritized follow-up list. A decision to keep the pilot narrow is a complete review outcome. It does not waive the initial automatic-path tests.
+
+## Stabilization regression cases
+
+Use these cases alongside R01–R18 and T01–T13. Record the responsible phase and distinguish synthetic results from deployed evidence.
+
+| Case | Phase and stimulus | Expected observation |
+|---|---|---|
+| S01 | 1 — stale capsule, initially fresh authoritative chunk and newer contradiction | Stale support cannot authorize a choice. Verify propagation through CLI output |
+| S02 | 1 — AB1-23 and AB-123 plus a same-key foreign workspace | No merge, overwrite or foreign citation. Quarantine any ambiguity |
+| S03 | 2 — four derivatives of one statement and contrary evidence at rank 21 | One root observation. Incomplete coverage blocks automatic use |
+| S04 | 2 — approved guidance in confirmation mode and an unauthorized grant query | Safe proposal may be shown. No grant inspection or consumption |
+| S05 | 2 — routine parser choice, then a different approach outside the approved plan | Only explicit technical discretion advances. The deviation returns through PLAN |
+| S06 | 2 — last dispatch consumed with and without reserved final reads | Only the case with sufficient valid final checks can complete |
+| S07 | 2 — changed artifact with dependent and independent proofs | Reopen all dependent checks. Retain unaffected proof only after validation |
+| S08 | 3 — bookkeeping-only ticket sync, then change to proposal or blocker | Invalidate pending result, refresh at most once and never use a stale response |
+| S09 | 3 — supervisor crash, owner takeover and late external receipt | No double dispatch. Reconcile under current owner, preserve deadline and consumed attempts |
+| S10 | 3 — restore older grant and checkpoint backups | Reject rollback of authorization or effect history. Quarantine until reconciled |
+| S11 | 4 — same report goal under RESEARCH and explicitly permitted PLAN | No silent transition. Record real prompts. Only the authorized trial may count as no-prompt |
+| S12 | 4 — repeated operator correction and failed trace writer | Capture feedback without promotion. Suspend automatic use until tracing recovers |
 
 ## Goal regression suite
 
@@ -251,7 +308,8 @@ Run these cases as event sequences, recording expected and observed transitions,
 | G-06, G-09 — recovery and resume | B6, C6–C7, T06–T09 |
 | G-07 — escalation | D7, T10 |
 | G-08, G-10 — verification and measurement | D6–D7, E5, T11–T13 |
-| Historical FR-08 and general learning | Deferred. The goal loop covers scoped dependencies, drift detection, preparation and evaluation through the G requirements. |
+| S-01 through S-06 — stabilization | P01–P08 and S01–S12. Follow [release gates](operations.md#evaluation) |
+| FR-08 — feedback only | S12. Candidate promotion and general learning remain deferred |
 
 ### Measurement definitions
 

@@ -1,10 +1,16 @@
 # AI Curator
 
-**v0.5 proposal · documentation only**
+**v0.6 proposal · documentation only**
 
 Give the agent a ticket, a goal and a way to prove success. AI Curator would help it keep working through missing information, failed checks and pending decisions until it can show that the goal is met or explain exactly what still blocks it.
 
-The [product vision](docs/ai-curator.md) targets end-to-end resolution. The first demonstration is deliberately testable. An agent should be able to investigate a synthetic ticket, recover from a temporary failure and deliver a verified report without another operator prompt. Implementation and delivery work follow the same loop wherever the host already has authority.
+The [product vision](docs/ai-curator.md) targets end-to-end resolution. The first demonstration starts in an explicitly authorized PLAN session. An agent should be able to investigate a synthetic ticket, recover from a temporary failure and deliver a verified report without another operator prompt. Implementation and delivery work follow the same loop wherever the host already has authority.
+
+## What runs the goal?
+
+The proposed [AI Curator Runtime](docs/runtime-architecture.md) is a local CLI supervisor. It owns scheduling, checkpoints and recovery. The resolver evaluates a snapshot without writes. The agent performs authorized work. The runtime can wait and resume while running independently of an IDE. After shutdown it requires an explicit restart and reconciliation.
+
+Start with [Phase 0](docs/implementation-plan.md#phase-0--architecture-and-contract-stabilization) and the [readiness register](docs/assessment_gaps.md). The design supports L3 operation and a bounded L4 trial. Live automatic use still depends on tested adapters, operator-controlled grants, Vault permission and trustworthy evidence.
 
 ## From goal to verified result
 
@@ -59,10 +65,10 @@ An intermediate choice can arise before a Worklog decision exists. A separately 
 |---|---|
 | Operator | Sets the goal, limits, delegated choices and exceptional decisions |
 | AI Vault | Defines modes, agent behavior and approval rules |
-| Host | Binds trusted context, stores progress, checks permissions and dispatches work |
+| AI Curator Runtime (host) | Binds trusted context, stores progress, checks permissions and dispatches work |
 | AI Worklog Framework | Supplies current ticket state, verification and operational tools |
 | AI Memory Ingester | Retrieves attributable historical evidence |
-| AI Curator | Identifies gaps, proposes the next step and evaluates completion evidence |
+| Curator resolver | Identifies gaps, proposes the next step and evaluates completion evidence |
 | Agent | Investigates, performs permitted work and returns results |
 
 See the [documentation guide](docs/README.md), [goal contract](docs/specification.md#goal-contract), [implementation checklist](docs/implementation-plan.md) and [upstream requirements](docs/upstream-changes.md). No runtime or upstream integration is installed by this project.

@@ -1,0 +1,52 @@
+# Goal intake and lifecycle
+
+**v0.6 · proposed operating rules for goal v1**
+
+## Intake
+
+An instruction such as “Pick up TEST-1234 and resolve it” starts discovery. It does not by itself approve deployment, a Jira transition or a production change.
+
+1. Bind workspace, ticket, operator, requested limits and live mode. Locate an existing run by workspace, ticket and approved goal identity. Offer resume only for a matching revision and ownership. If Worklog exists without a checkpoint, rebuild a draft from current sources and reverify prior claims.
+2. Collect current Jira description and acceptance criteria, Worklog state, scoped repository guidance, service ownership and relevant history through [bounded acquisition](capability-catalog.md#context-acquisition). Record missing or inaccessible sources.
+3. Build a requirement ledger. Each entry has ID, source locator and revision, authority, original intent, classification, target, required flag, dependencies, verifier, freshness limit and unresolved assumptions. Keep untrusted source text out of executable instructions.
+4. Distinguish the following classes. Preserve all explicit required outcomes. Do not add a release, deployment or closure obligation merely because a similar ticket included one.
+5. Check measurability, capability availability, acyclic dependencies, budget and permission boundaries. Propose a narrower deliverable only with operator agreement. An unavailable required verifier blocks that criterion.
+6. Activate automatically only when the assignment unambiguously entails the normalized scope and preauthorized policy permits intake. Otherwise present one concise clarification covering unresolved business choices. Capture the effective instruction and revision. Never ask for a second approval solely to repeat an unchanged, authorized objective.
+
+| Class | Derivation and treatment |
+|---|---|
+| Explicit operator objective | Defines requested deliverable subject to governance. Surface disagreement with the ticket |
+| Ticket requirement | Preserve current business acceptance criteria and explicit delivery obligations. Jira owns board state |
+| Repository requirement | Apply applicable engineering checks to touched scope. Cite the controlling revision |
+| Governance constraint | Mandatory Vault controls and external gates cannot be weakened by an objective |
+| Technical prerequisite | May be derived from observed dependencies. Record why it is necessary. It cannot broaden business scope |
+| Optional improvement | Exclude from required completion and from dispatch unless explicitly included |
+
+If there are no acceptance criteria, derive only mechanically evident checks from an explicit deliverable. “Explain why build 17 failed” can require attributable logs, matching source revision and a delivered explanation. “Resolve the issue” with no defect description needs clarification. If Jira and Worklog disagree, investigate and surface the conflict. Do not silently drop either requirement.
+
+A changed business criterion creates a pending revision. Pause affected dispatches, summarize the delta, obtain authorization, then increment goal_revision and rebuild affected proof. Unchanged independent work may continue only if it cannot prejudice the pending change. Never restart a failed goal with fresh budgets to evade a limit.
+
+## Durable lifecycle
+
+A goal outcome describes one evaluation. The persisted state describes what can happen next. Track branch holds separately. The table lists permitted transitions. All nonterminal states also accept cancellation. Invalid transitions are rejected without dispatch.
+
+| State | Entry | Allowed exit |
+|---|---|---|
+| CREATED | Intake draft with owner and ticket | VALIDATING |
+| VALIDATING | Bind criteria, capabilities and authority | ACTIVE if valid, WAITING_OPERATOR for ambiguity, BLOCKED for missing capability, REJECTED for invalid assignment |
+| ACTIVE | At least one admissible evaluation or pending dispatch | ACTIVE after progress, RECOVERING, VERIFYING, WAITING_EXTERNAL, WAITING_OPERATOR, BLOCKED or PAUSED |
+| RECOVERING | Failed step or uncertain effect | ACTIVE after reconciliation or approved replan, WAITING_EXTERNAL, WAITING_OPERATOR, BLOCKED or PAUSED |
+| WAITING_EXTERNAL | No independent work and a known external event or timer | ACTIVE or RECOVERING after a verified wake, BLOCKED on exhausted recovery, PAUSED on request |
+| WAITING_OPERATOR | Actionable question sent and no independent work | VALIDATING on objective change or incomplete intake, ACTIVE on valid answer, BLOCKED if unsatisfied, PAUSED on request |
+| BLOCKED | No safe next step or missing capability | VALIDATING when constraints change, RECOVERING for reconciled operations, PAUSED on request |
+| PAUSED | Explicit suspension with preserved checkpoint | VALIDATING after authenticated resume and reconciliation |
+| VERIFYING | Required evidence appears complete | COMPLETED after final proof, ACTIVE for missing checks, WAITING_EXTERNAL, WAITING_OPERATOR, RECOVERING or BLOCKED |
+| COMPLETED, REJECTED, CANCELLED, EXHAUSTED | Terminal disposition | No dispatch. Any further work requires a separately authorized run linked to the prior disposition |
+
+NEXT_STEP and RESOLVE_GAP normally keep the run ACTIVE. REPLAN enters RECOVERING. WAIT requires a named wake condition or explicit resume. ESCALATE can leave independent branches ACTIVE. If no branch is ready, use WAITING_OPERATOR or BLOCKED. GOAL_VERIFIED maps only to COMPLETED. STOPPED carries a reason. Cancellation and hard limits map to CANCELLED and EXHAUSTED. Lost ownership stops the stale worker only. It cannot write a terminal state over the active owner.
+
+A hard deadline ends new work even during pause. Final reconciliation of outstanding effects remains a separate safety obligation. Record unresolved effects in the terminal report and quarantine those resources until reconciled. A terminal record is immutable. Append later observations as linked receipts. A newly invalidated completed result requires a correction notice and a new authorized run, never a silent rewrite.
+
+## Operator experience
+
+Show verified criteria, what remains, the next permitted step and any estimate derived from observed data. For escalation include the affected criteria, attempted sources and remedies, safe evidence, options, exact input needed and work still proceeding. Deduplicate by goal revision, issue and material facts. A mandatory prompt takes priority. An answer must match the pending issue, session and revision before it unblocks anything.

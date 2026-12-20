@@ -1,6 +1,36 @@
 # Upstream changes for goal-oriented ticket resolution
 
-**Status — proposed v0.5, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `a0830fc` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
+**Status — proposed v0.6, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `a0830fc` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
+
+## v0.6 compatibility decisions
+
+The [AI Curator Runtime](runtime-architecture.md) owns orchestration. Upstream repositories retain their domains. The following additions are proposed. At the inspected revisions, none of these acceptance checks is certified by this review.
+
+### Vault policy and host controls
+
+- [ ] Document an authority matrix for every planned activity, including approved routine technical choices. Retain R-01 explicit transitions, R-02 deviation handling, R-05 and R-06 Write Gate and R-23 precedence. R-32 remains incident-specific. A read may be permitted while its suggested output is still prohibited in the current mode.
+- [ ] Use an explicit operator-established PLAN session before the no-prompt fixture. Do not count a transition requested after assignment as zero interruptions. If broader mode progression is desired, require a separately reviewed workload policy specifying permitted transitions and conditions. Never infer EXECUTE from goal assignment.
+- [ ] Establish a governed local runtime persistence path, separate operator administration and host identity. Confirm that run-store updates and pre-use receipts have authority independent of R-29 and R-31. Without it, live scheduling stays off.
+- [ ] Validate read-only guidance versus grant inspection and consumption. A correction can suspend automation but cannot promote a preference. Test prompt recording, immediate disablement and replay after a revoked version.
+
+**Exit.** Pass S04, S05, S10–S12 and the existing V1–V4 and G1 controls. The Curator supervisor handles wakeups and recovery. No IDE is assumed to keep a process alive.
+
+### Worklog compatibility
+
+- [ ] Use the [ownership matrix](runtime-architecture.md#state-ownership) to test ticket status, next_action, progress, locks, blockers, sessions and verification. Exercise R-29 bookkeeping updates separately from a changed decision. Never ignore an update based on timestamp alone.
+- [ ] Inspect `commands/DeliveryCommands.groovy` and `commands/CloseoutCommands.groovy` under the Groovy framework path below. The reviewed commands print human-readable reports. Prefer structured facts already exposed by state show and reconciliation. If insufficient, propose additive JSON modes in both runtimes with status, gaps, verification, observation time, revision and source availability. Keep existing human output stable.
+- [ ] Verify nonzero results together with any JSON body from `commands/ReconciliationCommands.groovy`. Separate system failure from blocking contradiction. A successful process exit does not establish a specific external effect. Record provider-specific identity for Jenkins, Jira, Git, GitHub, Argo CD and Tempo where used.
+- [ ] Verify the actual build log and report delivery providers. The reviewed Jenkins metadata is insufficient to certify build-log-read. If the providers are absent, supply authorized adapters or keep the live example blocked. Retain W2 as conditional for ticket-origin proposals.
+
+**Exit.** Pass S06–S09, W1 and W3. Require a reproducible proposal authoring path for legacy D8. No state-file mutation by Curator is permitted.
+
+### Memory integrity
+
+- [ ] Reproduce the authoritative versus authority mismatch in `lib/TicketRetrieval.groovy` line 61 and `lib/MemoryRetrieval.groovy` line 553. Start with an initially fresh worklog chunk under stale state. Verify stale propagation after fusion, neighbor expansion and JSON serialization. Align candidate pool labels if reproduced and keep ranking signal names separate.
+- [ ] Extend source lineage where required so direct and derived observations can be grouped. Check canonical keys before path generation and after retrieval. Prevent same-facet collisions and require a recoverable reindex for affected records.
+- [ ] Test a contradictory instruction outside the retrieval window. Expose trusted coverage or perform an independent authoritative check. Mark uncertain results ineligible without inventing freshness or broadening access.
+
+**Exit.** Pass S01–S03 and M1–M3. Verify the deployed JAR. Keep unreliable evidence excluded until proved safe. See the [source review](ai-memory-ingestion-assessment.md#v06-release-blockers).
 
 ## Release decision
 
@@ -12,7 +42,7 @@ The first integrated release must advance a goal across several decisions, recov
 | [Host delegation register](#2-host-delegation-register) | One authoritative source of operator grants, current status and revocation | Proposed host responsibility. No verified register in the inspected ticket or memory interfaces |
 | [AI Worklog Framework](#3-ai-worklog-framework) | Verify live state, delivery and proof sources. For legacy v2 also verify open proposals across both runtimes | Reuse state show. Add a focused proposal operation if existing authoring cannot meet the checks. No new approval status required |
 | [AI Memory Ingester](#4-ai-memory-ingester) | Prove canonical ticket association, independent origin and freshness before using a row | Prefer additive row metadata. Permit existing rows only if equivalent trusted proof is available. Preserve existing retrieval and ranking |
-| AI Curator | Evaluate goal v1, decision v3 and compatible v2. Propose transitions, recovery and proof checks | Remain read-only. No grant management, journal writer, ticket mutation or execution permission |
+| AI Curator | Runtime owns private operational persistence and approved dispatch. Pure resolver evaluates goal v1, decision v3 and compatible v2 | No grant administration, conversation writer, direct ticket mutation or self-issued permission |
 
 Use the [automatic eligibility rules](specification.md#automatic-eligibility), [outcome precedence](specification.md#resolution-order) and [implementation checklist](implementation-plan.md) as the acceptance baseline. Changes to product scope belong in those documents first.
 
@@ -86,7 +116,7 @@ The earlier ticket path below remains necessary for v2. Goal v1 and decision v3 
 The Vault file `skills/worklog-chat-memory/references/journal-writer-contract.json` and Worklog file `shared/journal-writer-contract.json` were byte-identical at inspection. Both allow an optional outcome_summary. Vault passes the payload to record-event. Ingester reads that field in `lib/JournalEvent.groovy` and stores it in `lib/JournalStore.groovy`, where it is searchable. This is a potential summary channel, not a transaction guaranteeing that an answer was recorded before use.
 
 - [ ] Define an operator-visible host receipt containing request ID, scoped ticket and decision reference, outcome, reason codes, safe evidence references, grant ID and version, policy revision, time and actual disposition. Distinguish selected, discarded, declined and confirmed.
-- [ ] Verify a governed host tracing mechanism is available before automatic consumption. If a separate receipt mechanism is necessary, specify its owner, retention, access, recovery and permitted write path under Vault policy first. Curator cannot write it. A later journal append cannot substitute for pre-use traceability.
+- [ ] Verify the runtime has an authorized private receipt path before automatic consumption. Validate ownership, retention, access and recovery under Vault policy. Only the runtime can record the receipt. A later journal append cannot substitute for pre-use traceability.
 - [ ] Test a short sanitized summary in the existing single turn payload while preserving exact conversation fields. Exclude credentials, local paths, raw grants and private evidence. Exclude the summary and any derived copies from corroborating the same choice later.
 - [ ] If the writer fails after selection, surface the failure, reconcile the original request and suspend further automatic use until traceability is restored. Never repeat the selected action to recreate the log.
 
@@ -94,7 +124,7 @@ The Vault file `skills/worklog-chat-memory/references/journal-writer-contract.js
 
 ## 2. Host delegation register
 
-**Proposed ownership.** Vault defines the policy. A trusted local host component manages one operator-controlled register outside Git, ticket state and indexed memory. This is a new integration responsibility. Decide the concrete deployment and authenticated operator interface before live use. Avoid maintaining independent mutable copies in the three repositories.
+**Proposed ownership.** Vault defines the policy. The [operator service](delegation-registry.md) owns one protected store outside Git, ticket state and indexed memory. Validate the separate authenticated administration channel before live use. Avoid maintaining independent mutable copies in the three repositories.
 
 | Contract element | Required behavior |
 |---|---|
@@ -179,6 +209,7 @@ The inspected add command accepts an ID, description and owner. Resolve records 
 
 | Stage | Work and dependencies | Exit evidence |
 |---|---|---|
+| 0. Stabilization | Review the runtime, lifecycle, proofs, grants and provider boundaries | P01–P08 and a named owner for every unresolved live dependency |
 | 1. Contract capture | Agree V1, V4, G1 and H1 ownership. Run W1 and M1 on disposable data before selecting W2 or M2. | Versioned policy draft, grant lifecycle, command captures, collision analysis and named blockers |
 | 2. Offline verification | Give Curator synthetic authority and source snapshots. Run all [resolver cases](implementation-plan.md#required-resolver-cases) and time-correct replay. | Correct answers and outcomes, zero false automatic selections and no future evidence leakage |
 | 3. Adapter verification | Verify H1, W3 and M3. Complete required W2 and M2 work. Validate register access, both Worklog runtimes, installed JAR and V2 consumption races. | Reproducible D8 trace, source isolation, zero Curator writes and a successful denial after revocation |

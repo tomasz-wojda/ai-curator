@@ -1,10 +1,44 @@
 # AI Curator gap assessment
 
-**v0.5 • documentation review and verification backlog**
+**v0.6 • documentation review and verification backlog**
 
 The [integration plan](integration-plan.md) addresses the earlier ambiguity about system ownership. The pilot now has a proposed goal loop, a scoped decision path and a legacy ticket path. Its main unresolved risks are evidence attribution, consistency between live and indexed state, and runtime compatibility.
 
 The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `e5f1853` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
+
+## v0.5 finding disposition
+
+The [verbatim assessment](assessment_gaps_v0.5.md) is the baseline. Each row has a proposed design response. **All acceptance evidence is pending.** P01–P08 are [Phase 0 criteria](implementation-plan.md#phase-0--architecture-and-contract-stabilization). S01–S12 are [stabilization tests](implementation-plan.md#stabilization-regression-cases). Do not close upstream defects on the strength of this table.
+
+| Finding | v0.6 disposition | Remaining gate |
+|---|---|---|
+| P0-01 Host undefined | [Local CLI runtime](runtime-architecture.md) owns scheduling, wakeups and recovery | P01, S09 and live adapter probe |
+| P0-02 Mode conflict | [Vault rules](upstream-changes.md#vault-policy-and-host-controls) remain authoritative. Explicit PLAN setup precedes the fixture | P06, S11 and approved Vault policy |
+| P0-03 No registry | [Separate operator service](delegation-registry.md) with scoped grants and serialized consumption | P03, S04, S10 and identity isolation |
+| P0-04 Goal derivation | [Intake ledger](goal-lifecycle.md#intake) distinguishes requirements from technical prerequisites | P05 and ambiguous-ticket walkthrough |
+| P0-05 Event and checkpoint model | [Versioned records](execution-semantics.md) define events, state, deltas and ownership | P05, S09 and executable schema tests in implementation |
+| P0-06 State overlap | [Single-writer matrix](runtime-architecture.md#state-ownership) defines projections and conflict handling | P02 and Worklog parity |
+| P0-07 Uncertain external effects | [Operation lifecycle](execution-semantics.md#operation-lifecycle) separates dispatch, reconciliation and proof | P04, T08 and S09 |
+| P0-08 Freshness propagation | [Regression definition](ai-memory-ingestion-assessment.md#v06-release-blockers) covers fresh chunk under stale capsule | S01 and deployed JAR verification |
+| P0-09 Facet collision | [Canonical identity checks](evidence-model.md#mandatory-retrieval-safeguards) before emission and consumption | S02 and rebuild proof |
+| P0-10 Evidence independence | [Source lineage](evidence-model.md#evidence-contract) groups derivatives under common roots | S03 and independent verifier evidence |
+| P1-01 Retrieval window | Separate authoritative coverage from ranking | S03 with contradiction at rank 21 |
+| P1-02 Human-readable reports | [Structured source or additive JSON](upstream-changes.md#worklog-compatibility) | W3 and fixture parity |
+| P1-03 Provider gaps | [Capability inventory](capability-catalog.md) with declared unverified providers | P08 and read-only probes |
+| P1-04 Proposal authoring | W1 proves the producer or W2 supplies a focused governed operation | Ticket-origin D8 trial |
+| P1-05 Sync churn | [Revision comparison](runtime-architecture.md#revision-comparison) and bounded refresh | S08 |
+| 6.1 Confirmation-only access | Separate discovery, inspection and consumption | S04 |
+| 6.2 L4 mode assumption | Explicit session precondition and negative RESEARCH control | S11 |
+| 6.3 Final verification budget | [Separate finite pools](execution-semantics.md#budgets) and reserved final reads | S06 |
+| 6.4 Changed dependencies | [Transitive proof invalidation](evidence-model.md#proof-invalidation) | S07 |
+| 6.5 Mixed outcomes and states | [Lifecycle](goal-lifecycle.md#durable-lifecycle) separates branch, goal and worker status | P05 and T09 |
+| 6.6 Technical discretion | [Seven categories](design.md#resolve-the-type-of-gap-first) and plan-bound choices | S05 |
+| 7 Context acquisition | [Source strategy](capability-catalog.md#context-acquisition) with lookup bounds | Test inaccessible sources and exhausted budget |
+| 8 Learning | [Feedback only](operations.md#observability-and-feedback), separate human review | S12 |
+| 9 Operational specifications | [Seven consolidated reference documents](README.md#architecture-stabilization) | P01–P08 and migration rehearsal |
+| 10 Roadmap | Phase 0 before implementation | Review each contract before coding |
+| 11 Runtime direction | Local supervisor, stateless resolver and tested adapters | P01, C6 and D6 |
+| 12 Verdict | Fixture discovery can start. Live operation remains blocked | [Release gates](operations.md#evaluation) and E5 |
 
 ## Goal readiness gaps
 
