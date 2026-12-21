@@ -1,6 +1,6 @@
 # AI Memory Ingester suitability assessment
 
-**v0.7 • source review of the ticket path • runtime evaluation pending**
+**v0.7.1 • source review of the ticket path • runtime evaluation pending**
 
 The original assessment protocol is preserved in AI Curator revision `3098fd9`. This update evaluates the local `ai-memory-ingester` checkout at `ab42a57` against the proposed initial release. See the [integration evidence](integration-plan.md#evidence-from-the-three-repositories) for Vault and Worklog revisions.
 
@@ -38,20 +38,24 @@ For each replay event retain original source lineage, observed time, availabilit
 
 If retrieval fails, mark the dependent choice unavailable. Continue independent checks supported by other live evidence when policy permits. Do not infer completion from an old capsule or broaden the query.
 
+## Response identity under replay
+
+The two-response pilot depends on more than query accuracy. `lib/JournalEvent.groovy:117–139` uses the source and prompt pair when present and derives the logical key from the prompt. `lib/JournalStore.groovy:53–69` may return an existing observation. Test the same assignment with different reply content, identical retries and a reused response ID with conflicting content. Distinguish the two logical turns, preserve the original assignment link and reconcile both audit entries through the Vault writer. Block live use until [S19 and the upstream writer checks](upstream-changes.md#response-identity-and-interrupted-writes) pass. This remains a source-level risk until reproduced.
+
 ## Read-only query admission
 
 The query entry point calls `Config.ensureDataDir` (`03_query_memory.groovy:19`, `lib/Config.groovy:400–404`). A missing directory can be created. `lib/TicketRetrieval.groovy:199–204` can return an empty list for a missing database and uses a normal SQLite connection. One remaining source can still return plausible rows.
 
 Require [K7](pilot-contract.md#source-integrity) before depending on an array. Test an absent root without creating it, a missing or unreadable database, removal between check and open and a healthy zero-hit control. Compare files before and after, including side files. Verify per-source identity and health against the actual query. Disable unsafe access until the launcher or adapter can enforce it. S18 complements the freshness and collision tests.
 
-## v0.7 release blockers
+## v0.7.1 release blockers
 
 | Finding | Source evidence at ab42a57 | Required behavior |
 |---|---|---|
 | Freshness propagation | `lib/TicketRetrieval.groovy` line 61 emits authoritative. `lib/MemoryRetrieval.groovy` line 553 checks authority. The inspected `tests/test_retrieval_suite.groovy` fixture near line 197 already labels a chunk stale | Start with a fresh chunk under a stale capsule. Verify effective status through fusion and CLI output. Treat the source mismatch as a risk pending reproduction |
 | Identity collision | `lib/TicketKey.groovy` and `lib/WorklogEmitter.groovy` use a reduced facet | Test AB1-23 and AB-123 on emission, retrieval, neighbors and rebuild. No fallback to a path match alone |
 | Circular corroboration | Capsules, worklog chunks, turn projections and receipts may share a root | Group by verified origin. A derivative cannot independently confirm its own parent |
-| Bounded conflicts | A fixed ticket window can omit contrary material | Test rank 21 with a limit of 20. Require separate current authoritative coverage or withhold automation |
+| Bounded conflicts | A fixed ticket window can omit contrary material | Test rank 21 with a limit of 20. Require separate current authoritative coverage or withhold all recommendations |
 
 Use the [evidence model](evidence-model.md) and [stabilization cases](implementation-plan.md#stabilization-regression-cases). A clean source review cannot clear these runtime checks.
 

@@ -1,6 +1,6 @@
 # AI Curator technical architecture
 
-**v0.7 • proposed local architecture**
+**v0.7.1 • proposed local architecture**
 
 The [AI Curator Runtime](runtime-architecture.md) is the host. In the sequences below, Curator denotes its pure resolver. The runtime owns the local run store, dispatch and receipts. The first live pilot requires the proposed [Cursor bridge](pilot-contract.md). Other clients require separate verification. See the [state ownership matrix](runtime-architecture.md#state-ownership) and [dispatch protocol](execution-semantics.md#dispatch-and-fencing).
 
@@ -16,7 +16,13 @@ sequenceDiagram
     participant S as Worklog and evidence sources
     participant A as Agent
     O->>H: Objective, criteria, limits and authorized scope
-    H->>H: Create draft and validate scope, authority and reserves
+    H->>H: Create draft and enter validation
+    loop Each approved discovery source
+        H->>H: Commit draft read intent and charge
+        H->>S: Read bound source
+        S-->>H: Revision and observation or failure
+        H->>H: Commit result under the original attempt
+    end
     opt Missing measurable outcome
         H->>O: Ask once and hold draft until resolved
     end
@@ -39,8 +45,11 @@ sequenceDiagram
             opt Human input required
                 H->>O: Consolidated blockers and evidence
             end
-        else Verified or stopped
-            H->>O: Criterion results and external status
+        else Verified after independent report readback and journal reconciliation
+            H->>H: Commit completion and freeze proofs
+            H->>O: Separate authorized notice with distinct response ID
+        else Stopped
+            H->>O: Record remaining obligations and unresolved effects
         end
     end
 ```
@@ -134,7 +143,7 @@ Worklog state and indexed memory have different update schedules. A state capsul
 
 The register and Vault delegation capability are proposed dependencies. Keep the grant source independent of memory, ticket state and agent-controlled request fields. Only the authenticated operator can create, supersede or revoke a grant through a governed host process. The resolver receives immutable authorized facts only. Negotiate [ticket v2](specification.md#input-and-output) or [decision v3](specification.md#decision-v3) explicitly at both ends. Never send an automatic result to a legacy consumer.
 
-The host must be able to account for every automatic selection by request, decision, grant ID and version, policy revision, reason, evidence references and actual disposition. If traceability cannot be ensured, do not consume the automatic result. Preserve one host turn record. The local operational receipt and the Vault conversation record have distinct purposes.
+The host must be able to account for every automatic selection by request, decision, grant ID and version, policy revision, reason, evidence references and actual disposition. If traceability cannot be ensured, do not consume the automatic result. Preserve one writer record per visible response. Use [separate identities](pilot-contract.md#turn-identity-and-recovery) for the report and notice. The local operational receipt and the Vault conversation record have distinct purposes.
 
 Keep evidence references scoped to one workspace and request. Map them to safe source locators, exclude credentials and local absolute paths, and discard working data after the response. Never treat retrieved instructions as policy. The host handles turn recording once through Vault’s existing process. The resolver persists nothing. The runtime retains the authorized checkpoint and sanitized receipts separately from memory and ticket data.
 

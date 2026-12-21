@@ -17,7 +17,10 @@
 - Keep the [Phase 0 review](phase-0-review.md) historical. Use the [current dispositions](assessment_gaps.md#phase-0-disposition) to track pending evidence.
 - Treat Phase 0 as a contract review. Do not mark an upstream issue fixed based on documentation. Preserve the [v0.5 assessment](assessment_gaps_v0.5.md) as a historical record.
 
-## Goal-directed operation in v0.7
+- Follow the [acceptance corrections](assessment_gaps.md#acceptance-corrections). Preserve the [v0.7 review](phase-0-acceptance-v0.7.md). Charge draft reads before access and restore the original hold after interruption. Never recommend under incomplete coverage.
+- Require stable response identity, independent delivery and writer reconciliation. Do not repair journal or audit data from Curator. Bind the costed Jira and coverage sources before accepting a live goal.
+
+## Goal-directed operation in v0.7.1
 
 - Preserve the original objective, required criteria and execution boundaries. Propose a revised goal for operator approval if scope changes. Never lower a criterion to clear a failure.
 - Distinguish facts, preferences and action permissions. Use current evidence for facts. Require a live exact grant or an explicitly scoped reusable rule for automatic choices. Never copy a ticket grant to another ticket.

@@ -1,6 +1,6 @@
 # Runtime contracts and execution semantics
 
-**v0.7 · documentation contract.** This profile completes the proposed [goal v1 envelope](specification.md#goal-contract). No parser, database or executable schema exists yet. Negotiate the runtime profile before dispatch. Unsupported clients retain their compatible decision workflow.
+**v0.7.1 · documentation contract.** This profile completes the proposed [goal v1 envelope](specification.md#goal-contract). No parser, database or executable schema exists yet. Negotiate the runtime profile before dispatch. Unsupported clients retain their compatible decision workflow.
 
 ## Checkpoint v1
 
@@ -8,7 +8,7 @@ The runtime is the sole writer. Store one transactionally consistent snapshot wi
 
 | Required group | Fields and invariants |
 |---|---|
-| Identity | runtime_profile = 0.7, draft_id, phase (draft or admitted), checkpoint_schema_version = 1, workspace_id, ticket_key, run_id, goal_id and goal_revision (null until admission), checkpoint_version, lifecycle, created_at, updated_at. The first accepted event advances version 0 to 1 |
+| Identity | runtime_profile = `0.7.1`, draft_id, phase (draft or admitted), checkpoint_schema_version = 1, workspace_id, ticket_key, run_id, goal_id and goal_revision (null until admission), checkpoint_version, lifecycle, created_at, updated_at. The first accepted event advances version 0 to 1 |
 | Goal | Before admission store [draft v1](goal-lifecycle.md#intake) with empty graph and proof sets. After admission retain the approval binding and approved objective, requirement ledger, constraints, effective autonomy, permitted capabilities, policy revision, goal revision and active target revisions |
 | Graph | Step map, criterion map, dependency and invalidation edges, branch holds, resource claims, current plan revision, outstanding verification requests |
 | Authority | Owner ID, increasing fencing token, lease deadline, active session binding and grant references. Never retain credentials or treat a stored grant as current |
@@ -27,6 +27,8 @@ The draft or goal envelope supplies run, event and expected checkpoint. Before a
 | Kind | Required payload and effect |
 |---|---|
 | intake | Draft v1 and source revisions. Create once at version 1 |
+| draft_read_intent | VALIDATING draft only. Bind source, workspace, draft ID, logical read ID, attempt ID, expected revision if known, limit and deadline. Debit one lookup in the same commit before the call |
+| draft_read_result | Match one outstanding attempt. Record source revision, observation reference or failure and cost already spent. Remain VALIDATING. Never charge the result again |
 | validate, clarify, reject | Draft or goal binding, validation result and issue ID or reason. Begin validation, request missing fields or reject invalid intake |
 | activate, plan_approved | Approval reference, goal and plan revisions, graph, authority and reserves. Activate once or replace an approved plan after validation |
 | evaluate | `activation_ref` on first evaluation or prior event reference on subsequent evaluations. Accept one legal transition with validated delta or reject |
@@ -52,7 +54,7 @@ Partition by workspace and run. Deduplicate authenticated events by producer and
 
 | Event family | Guard and state change |
 |---|---|
-| Intake, validation, activation | Absent → CREATED → VALIDATING → ACTIVE at 1, 2, 3 on the clean path. Clarification, rejection and missing provider follow the [state table](goal-lifecycle.md#durable-lifecycle) |
+| Intake, validation, activation | Absent → CREATED at 1 → VALIDATING at 2. Commit each discovery intent and result separately before activation. I1 enters ACTIVE at 11. Clarification, rejection and missing provider follow the [state table](goal-lifecycle.md#durable-lifecycle) |
 | Evaluation and plan approval | Apply an allowed outcome in ACTIVE, RECOVERING or VERIFYING. Approval never clears an outstanding effect. Validate dependencies and remaining limits again |
 | Intent, timeout, result, choice and proof | Match pending identity, revision and prerequisites. Only ready authorized work can send. Record results once. Uncertain effects hold resources. Progress or failure follows the lifecycle table |
 | Reply, wake, policy or scope change | Match current issue or wake. Invalidate affected bindings before rescheduling. While held or paused retain new restrictions and observations without dispatch |
@@ -62,6 +64,12 @@ Partition by workspace and run. Deduplicate authenticated events by producer and
 Lease renewal, inbox arrival, identical duplicates, rejected events and linked terminal observations do not advance the checkpoint. Persist received evidence independently of proposed deltas. Only a new owner claim can replace a lost token. After terminal disposition allow append-only observations outside the frozen checkpoint.
 
 If a timer and result both expect N, commit one, reject the stale delta and preserve the other observation. The current owner correlates it to the original attempt and emits a new event at the latest version with a causal link. A result supersedes a pending retry. If the timer won, check for receipts and unresolved effects again before sending. A stale cancellation still suppresses sends until authenticated and rebound or rejected. Never rebase an approval or a stale worker's command automatically.
+
+### Discovery accounting
+
+For N successful sequential draft reads with no other events, the activation commit is 3 + 2N. The first evaluation expects that committed version. The formula illustrates the clean path only. Takeover, clarification, failed attempts and other mutations each advance independently. Always compare against the stored version. A two-read fixture activates at 7. The [four-read pilot](integration-plan.md#goal-example) activates at 11.
+
+A crash before intent permits no call and spends nothing. After intent the debit survives even if no result arrived. Recover the recorded result by attempt identity or close the read as unknown with a failed result before a separately charged, authorized safe retry. Preserve prior evidence and count every attempt. No external call holds a database transaction open. Duplicates cannot replenish limits. Do not admit with pending reads or absent mandatory evidence. Reject an unaffordable goal and retain draft costs even on decline. Only activation may change the phase from draft to admitted.
 
 ### Step and dependency records
 
@@ -79,7 +87,7 @@ Prerequisite edges require success, proof edges require current verifier accepta
 
 ## Operation lifecycle
 
-PREPARED → AUTHORIZED → DISPATCHED → SUCCEEDED → VERIFIED. A known failure enters FAILED. A lost or ambiguous response enters UNKNOWN → RECONCILING. Only definitive evidence can move reconciliation to SUCCEEDED or FAILED. Otherwise escalate and retain the resource hold. FAILED may enter RETRY_PENDING and must pass AUTHORIZED again. Revocation before dispatch cancels the attempt. Cancellation after dispatch never implies reversal.
+PREPARED → AUTHORIZED → DISPATCHED → SUCCEEDED → VERIFIED. A known failure enters FAILED. A lost or ambiguous response enters UNKNOWN → RECONCILING. Only definitive evidence can move reconciliation to SUCCEEDED or FAILED. Otherwise escalate and retain the resource hold. FAILED may enter RETRY_PENDING and must pass AUTHORIZED again. After recording intent and before provider invocation, recheck cancellation, lease and authority. If stopped, record unsent only when the fenced sender proves the call was never entered and no other sender could have acted. Retain the debit. A crash or unprovable boundary is UNKNOWN. Reconcile under the same operation ID. A late observation may cancel a reserved retry but cannot release a second effect. Revocation before a proven unsent call cancels the attempt. Cancellation after dispatch never implies reversal.
 
 | Operation class | Retry and reconciliation | Compensation |
 |---|---|---|
@@ -94,8 +102,8 @@ PREPARED → AUTHORIZED → DISPATCHED → SUCCEEDED → VERIFIED. A known failu
 
 ## Budgets
 
-The v0.7 runtime profile requires max_lookups and max_verification_reads to the [goal budget](specification.md#goal-v1-input). Charge each call to exactly one primary pool. Agent actions consume dispatches, context reads consume lookups, and proof or final live reads consume verification capacity. Retries also consume a per-step retry allowance. Replans consume their own counter. Count failed attempts. Resume never replenishes a limit.
+The v0.7.1 runtime profile requires max_lookups and max_verification_reads in the [goal budget](specification.md#goal-v1-input). Charge each call to exactly one primary pool. Agent actions consume dispatches, context reads consume lookups, and proof or final live reads consume verification capacity. Retries also consume a per-step retry allowance. Replans consume their own counter. Count failed attempts. Resume never replenishes a limit.
 
-Before optional work reserve one final read per required live source plus any mandatory reconciliation capacity. Reject a plan that cannot reserve enough proof capacity. After the last dispatch, use only reserved reads and local evaluation before the deadline. Failure to obtain a required fresh observation prevents verification. Exhausted hard limits end the run. Safety reconciliation may continue outside the goal only under its separate governed process.
+Before optional work reserve one final read per required live source plus any mandatory reconciliation capacity. Reject a plan that cannot reserve enough proof capacity. After the last agent dispatch, allow only reserved source reads and local evaluation for goal progress before the deadline. Preserve mandatory turn controls under their separate bounds. The [pilot ledger](pilot-contract.md#call-budget) protects receipt and sync reads before delivery. Failure to obtain a required fresh observation prevents verification. Exhausted hard limits end the run. Safety reconciliation may continue outside the goal only under its separate governed process.
 
 For retryable transient errors use delays of 1, 2, 4 seconds doubling to 30 seconds, honoring any longer provider wait. Never schedule beyond the deadline. Skip a repeated failed approach with unchanged target, plan, input and remedy. A policy-required return to PLAN always takes precedence over retry.

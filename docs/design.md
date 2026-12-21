@@ -1,6 +1,6 @@
 # AI Curator system design
 
-**v0.7 • goal-oriented autonomous ticket resolution**
+**v0.7.1 • goal-oriented autonomous ticket resolution**
 
 ## Operator problem
 
@@ -16,11 +16,13 @@ An operator wants to assign an outcome once and receive a verified result. An ag
 | L3 Goal-directed | Plan dependencies, recover and continue within scope | Inspect local evidence while a remote check is unavailable |
 | L4 End-to-end | Carry an eligible goal through verification without routine intervention | Produce an evidence-backed diagnostic report without another prompt |
 
-The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.7 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
+The effective level is capped by operator instructions, live Vault mode, enabled host capabilities, goal policy and step-specific authority. L4 describes a workload outcome within those limits. No level grants write access. The v0.7.1 target is L3 with one bounded L4 demonstration. Arbitrary production tickets may still require explicit intervention.
 
 ## Resolve the type of gap first
 
 For the [first pilot](pilot-contract.md), show an incomplete assignment as a draft with one pending question and remaining discovery limits. Show an activated goal only after scope, permission, plan and verification costs are bound. An expired or declined draft cannot dispatch.
+
+For a ticket decision, present only a verified open proposal. For a host-bound intermediate choice, display the reviewed rule or explicit instruction together with independent support. Incomplete authoritative coverage permits a question without a suggested answer. Keep unavailable sources distinct from a healthy search with no match.
 
 Show a reserved choice as pending. After [finalization](delegation-registry.md#consumption-protocol), distinguish consumed, released and uncertain delivery. Reconcile an unknown release before further use. Show report delivery separately from completion. If the bridge cannot independently confirm the message, keep C2 open and explain the missing observation.
 
@@ -50,6 +52,8 @@ Facts and authorized routine technical choices use NEXT_STEP. They are not reusa
 ## Worked example
 
 A ticket asks for the cause of a failing build and a report grouped by service. The host can inspect repository files and build logs. It cannot change a pipeline. The first log fetch times out. Curator schedules a bounded retry and selects the independent repository check. A scoped rule supplies the report format without a ticket-specific decision. After the retry succeeds, the agent links the failing job to a mismatched runtime and cites both sources.
+
+The [two-response trial](pilot-contract.md#governed-response-sequence) requires one authenticated assignment, distinct report and completion identities, and independent readback. A retry preserves each original ID. A lost acknowledgement triggers reconciliation. An extra hook response counts as an additional turn. A failed notice leaves the verified report intact and fails the trial.
 
 If the goal was diagnosis, the report and verified cause can satisfy it. If the goal also required a fix, passing regression tests or deployment, those criteria remain open. The agent can prepare a plan while waiting for permission. It cannot silently redefine the goal as diagnosis.
 
@@ -97,4 +101,4 @@ Decision v3 adds an explicit repository, service or workflow rule. For example, 
 
 ## Deferred design
 
-The [feedback event](operations.md#observability-and-feedback) records interventions for review. Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.7 dependency graph represents work steps, not a persistent graph of inferred preferences.
+The [feedback event](operations.md#observability-and-feedback) records interventions for review. Automatic promotion from transcripts, unrestricted global preferences, open-ended retries, unattended mode changes and a general-purpose learning service remain deferred. The v0.7.1 dependency graph represents work steps, not a persistent graph of inferred preferences.

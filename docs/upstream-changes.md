@@ -1,14 +1,40 @@
 # Upstream changes for goal-oriented ticket resolution
 
-**Status — proposed v0.7, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `7e66a14` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
+**Status — proposed v0.7.1, documentation only.** This plan extends the v0.4 AUTO_APPLY baseline at `7e66a14` to the [goal loop](specification.md#goal-contract). Source, schemas and test definitions were reviewed. No deployed runtime or end-to-end behavior is verified.
 
-## v0.7 compatibility decisions
+## v0.7.1 compatibility decisions
 
 The [AI Curator Runtime](runtime-architecture.md) owns orchestration. Upstream repositories retain their domains. The following additions are proposed. At the inspected revisions, none of these acceptance checks is certified by this review.
 
+### Acceptance corrections across repositories
+
+The six findings in the [v0.7 review](phase-0-acceptance-v0.7.md) use the prefix V in that review. The existing V1–V4 task IDs below remain Vault work items. Use the review link and finding number together in handoffs.
+
+| Review finding | Owner and proposed change | Exit evidence |
+|---|---|---|
+| V1 | Curator owns origin-specific response checks. Vault validates the binding before presentation. Worklog retains ticket-only proposals | T04, S03–S04 and R06–R09 produce the exact [candidate outcomes](specification.md#candidate-validation-by-origin) |
+| V2 | Curator commits draft debits and results locally. No new Worklog goal fields | S13 survives failure at each boundary, including the two-read control |
+| V3 | Runtime restores guarded holds and retains spent status probes. Providers distinguish unsent from possible execution | S14–S16 and Q6 reject stale sends and hold uncertain effects |
+| V4 | Vault owns governed writer recovery. Worklog and Vault agree on the shared payload. Ingester preserves distinct response observations | S19 proves two replies, two journal records and two matching audit entries after retry |
+| V5 | Vault and operator review recurring write permissions, K3 control, PLAN ordering and delivery through the actual bridge | S11 and S19 demonstrate one assignment, two visible responses and no hidden prompts |
+| V6 | Jira integration owner supplies K12. Policy owner supplies K13. K6 and K8 bind scope, guidance and template revisions | S06–S07 and S13 demonstrate the [complete source costs](pilot-contract.md#source-manifest) and fail on missing mandatory input |
+
+#### Response identity and interrupted writes
+
+- [ ] Reproduce the collision with one assignment and two distinct replies using disposable data. Inspect Ingester `lib/JournalEvent.groovy:117–139`, `lib/JournalStore.groovy:53–69` and `08_record_event.groovy:106–110`. The source and prompt pair can return an existing observation. A successful exit cannot certify different content.
+- [ ] Verify whether the genuine producer provides a stable response identity and separate assignment link. If required, version Vault `skills/worklog-chat-memory/references/journal-writer-contract.json` and Worklog `shared/journal-writer-contract.json` together. Specify assignment_id, response_id and content binding for the negotiated path. Preserve legacy prompt semantics and disable unattended multi-response use on incompatible consumers.
+- [ ] For that path use source, assignment and response identity in Ingester deduplication and logical grouping. Reuse an observation only for identical content. Reject mismatches explicitly. Verify retrieval and replay preserve both replies. Never generate a different retry key after a timeout.
+- [ ] In Vault `skills/worklog-chat-memory/scripts/record_turn.py:200–229` validate returned observation and content before audit append. Require a recoverable per-response audit key and writer-owned reconciliation under the existing lock. Test journal-only success, lost audit acknowledgement, replay and conflicting content. No repair through the advisor.
+- [ ] Review the [ordered PLAN response](pilot-contract.md#governed-response-sequence) against R-01, R-02, R-05, R-06 and R-29. Capture `harness/cursor/hooks/require-ticket-sync.py` behavior, a disconnected bridge and independent disable. Block if the host cannot originate the second notice lawfully without another prompt.
+
+#### Source and authority probes
+
+- [ ] K12 must observe the bound Jira issue and acceptance revision directly through an authorized reader. Test denial, supersession, a stale issue and a conflicting Worklog projection. Report the actual board state independently.
+- [ ] K13 must cover the exact approved sources and scope, including intervening restrictions. Test an expired watermark, a contrary rule beyond ranked results and loss of a change feed. Disable recommendations on incomplete coverage. Price any extra observations before admission.
+
 ### Phase 0 integration decisions
 
-Apply [K1–K11](pilot-contract.md#trust-and-provider-bindings) to the revisions below. The following items are proposed compatibility work. Record a passing capture or the blocked capability, maintainer and next action. Do not silently use older semantics.
+Apply [K1–K13](pilot-contract.md#trust-and-provider-bindings) to the revisions below. The following items are proposed compatibility work. Record a passing capture or the blocked capability, maintainer and next action. Do not silently use older semantics.
 
 | Owner | Required decision and evidence | Gate |
 |---|---|---|
@@ -55,7 +81,7 @@ Apply [K1–K11](pilot-contract.md#trust-and-provider-bindings) to the revisions
 - [ ] Extend source lineage where required so direct and derived observations can be grouped. Check canonical keys before path generation and after retrieval. Prevent same-facet collisions and require a recoverable reindex for affected records.
 - [ ] Test a contradictory instruction outside the retrieval window. Expose trusted coverage or perform an independent authoritative check. Mark uncertain results ineligible without inventing freshness or broadening access.
 
-**Exit.** Pass S01–S03 and M1–M3. Verify the deployed JAR. Keep unreliable evidence excluded until proved safe. See the [source review](ai-memory-ingestion-assessment.md#v07-release-blockers).
+**Exit.** Pass S01–S03 and M1–M3. Verify the deployed JAR. Keep unreliable evidence excluded until proved safe. See the [source review](ai-memory-ingestion-assessment.md#v071-release-blockers).
 
 ## Release decision
 
@@ -145,7 +171,7 @@ The Vault file `skills/worklog-chat-memory/references/journal-writer-contract.js
 - [ ] Test a short sanitized summary in the existing single turn payload while preserving exact conversation fields. Exclude credentials, local paths, raw grants and private evidence. Exclude the summary and any derived copies from corroborating the same choice later.
 - [ ] If the writer fails after selection, surface the failure, reconcile the original request and suspend further automatic use until traceability is restored. Never repeat the selected action to recreate the log.
 
-**Acceptance V3.** A reviewer can reconstruct why a prompt was skipped and which version authorized it. A failed trace check prevents consumption. One applicable turn produces one shared turn record. No additional event contract is needed unless the existing format fails a demonstrated requirement.
+**Acceptance V3.** A reviewer can reconstruct why a prompt was skipped and which version authorized it. A failed trace check prevents consumption. One applicable turn produces one shared turn record. Require a proven response binding and replay-safe audit path for multiple replies.
 
 ## 2. Host delegation register
 
@@ -216,7 +242,7 @@ The inspected add command accepts an ID, description and owner. Resolve records 
 - [ ] Exercise the two keys in one workspace and repeat an identical key across two workspaces. Check emitted paths, capsule writes, database rows, retrieval, neighbor expansion, packed results and final ticket JSON. Reject a result that relies solely on the facet, query argument or path prefix.
 - [ ] Trace original document metadata through `lib/TicketRetrieval.groovy`, `lib/MemoryRetrieval.groovy` and the ticket JSON formatter. Verify the canonical ticket against trusted ingestion metadata. Distinguish a source-specific association from a ticket mentioned in passing or a multi-ticket turn.
 - [ ] Verify a source locator can identify the underlying observation or worklog section, including after reindexing. A capsule, a chunk derived from that capsule and a replayed summary of the proposal cannot independently corroborate one another.
-- [ ] Treat missing freshness, uncertain timestamps and incomplete provenance conservatively. Confirm that stale state plus a verified newer contradiction cannot be hidden by high rank or truncation. Test a conflict outside the first 20 results. If material conflict coverage cannot be established, suppress automatic use for that case.
+- [ ] Treat missing freshness, uncertain timestamps and incomplete provenance conservatively. Confirm that stale state plus a verified newer contradiction cannot be hidden by high rank or truncation. Test a conflict outside the first 20 results. If material conflict coverage cannot be established, suppress both confirmation proposals and automatic use for that case.
 
 **Acceptance M1.** Demonstrate at least one independently attributable D8 source. Neither collision case discloses a foreign row or silently overwrites another ticket’s source. A valid indexed copy of the proposed answer alone cannot trigger automatic selection.
 

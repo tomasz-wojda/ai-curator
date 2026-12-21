@@ -1,6 +1,6 @@
 # AI Curator integration plan
 
-**v0.7 • proposed goal-directed integration.** The proposed AI Curator Runtime hosts the bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
+**v0.7.1 • proposed goal-directed integration.** The proposed AI Curator Runtime hosts the bounded goal loop around the decision resolver. The evidence below describes inspected upstream behavior. Goal persistence, reusable rule administration, enforced dispatch and automatic consumption remain proposed host capabilities.
 
 ## Goal example
 
@@ -10,8 +10,8 @@ A synthetic operator requests a current build diagnosis and a service-grouped su
 {
   "goal_schema_version": 1,
   "run_id": "run-51",
-  "event_id": "evt-4",
-  "checkpoint_version": 3,
+  "event_id": "evt-12",
+  "checkpoint_version": 11,
   "goal_id": "goal-51",
   "goal_revision": 1,
   "workspace_id": "demo",
@@ -22,21 +22,21 @@ A synthetic operator requests a current build diagnosis and a service-grouped su
     {"id": "C2", "condition": "Summary delivered by service with safe citations", "target": "report-17", "required": true, "verifier": "report-review", "valid_for_seconds": 3600}
   ],
   "scope": {"repositories": ["sample-api"], "services": ["sample"], "environments": ["development"], "workflows": ["test-summary"]},
-  "constraints": ["read-only investigation", "reply in chat", "no external writes"],
+  "constraints": ["read-only investigation", "authorized chat report only", "no external ticket or repository writes"],
   "autonomy": {"level": "L4", "investigation": "within_authorized_scope", "planning": "within_authorized_scope", "decision_resolution": "within_authorized_scope", "implementation": "manual", "testing": "within_authorized_scope", "recovery": "within_authorized_scope"},
-  "budget": {"max_dispatches": 5, "max_lookups": 8, "max_verification_reads": 8, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
-  "event": {"kind": "evaluate", "activation_ref": "evt-3", "observed_at": "2030-01-01T10:00:00Z"}
+  "budget": {"max_dispatches": 5, "max_lookups": 11, "max_verification_reads": 15, "max_retries_per_step": 1, "max_replans": 1, "deadline": "2030-01-01T10:30:00Z"},
+  "event": {"kind": "evaluate", "activation_ref": "evt-11", "observed_at": "2030-01-01T10:00:00Z"}
 }
 ```
 
-The numbers and timestamps are fixture values. The host binds the authenticated producer, full step graph and lease independently of this compact request. The [profile negotiation](specification.md#admission-and-compatibility) selects 0.7. On I1, evt-1 creates draft-51 at version 1, evt-2 starts validation at 2 and evt-3 binds approval, goal-51 revision 1 and plan-1 at 3. Accepting tx-1 advances to 4. A separate dispatch intent advances to 5. Reserve four final source reads and one reconciliation read under the [call budget](pilot-contract.md#call-budget). For I2, replace activation with clarification and retain the incomplete draft until a valid reply. The synthetic build log and report verifier must pass the [capability probes](capability-catalog.md) before any live claim. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
+The numbers and timestamps are fixture values. The host binds the authenticated producer, full step graph and lease independently of this compact request. The [profile negotiation](specification.md#admission-and-compatibility) selects 0.7.1. On I1, evt-1 creates draft-51 and evt-2 starts validation. Commit read intent and result pairs for Worklog state (3–4), service scope (5–6), Jira requirements (7–8) and repository guidance (9–10). Each intent debits one lookup. Event evt-11 binds approval, goal-51 revision 1 and plan-1 at version 11 with four lookups already spent. Event evt-12 expects 11. Accepting tx-1 advances to 12 and a separate dispatch intent advances to 13. Reserve eleven final source reads and one reconciliation read under the [call budget](pilot-contract.md#call-budget). For I2, replace activation with clarification and retain the incomplete draft until a valid reply. The synthetic build log and report verifier must pass the [capability probes](capability-catalog.md) before any live claim. The host resolves verifier names and actual authority independently. With a trusted snapshot the first proposed transition could be the following.
 
 ```json
 {
   "goal_schema_version": 1,
   "run_id": "run-51",
-  "event_id": "evt-4",
-  "checkpoint_version": 3,
+  "event_id": "evt-12",
+  "checkpoint_version": 11,
   "goal_id": "goal-51",
   "goal_revision": 1,
   "transition_id": "tx-1",
@@ -54,7 +54,7 @@ The numbers and timestamps are fixture values. The host binds the authenticated 
 | Log read times out | Apply R-02 first. Only if the approved branch remains valid reserve one retry and inspect the independently known source revision | Keep C1 open. Use the same budget on resume |
 | Service ordering choice arises without an open decision | Use a decision v3 intermediate gap. Verify a scoped reporting rule and current report requirements | Require [conditional finalization](delegation-registry.md#consumption-protocol) before release. Reuse the approved format only. Never copy another ticket’s contents |
 | Retry succeeds | Correlate failure and source revision. Verify C1. Deliver the summary through the permitted channel and verify C2 | Require a K10 receipt bound to destination, message ID, revision and time. Preparing a draft alone fails C2 |
-| Final recheck | Report GOAL_VERIFIED only with C1 and C2 proofs still current | Record observed Jira state or unknown independently. The completion notice is a separate governed turn |
+| Final recheck | Report GOAL_VERIFIED only with C1 and C2 proofs still current | Recheck K12 and K13. Missing required Jira evidence prevents completion. The notice is a separate governed turn after the report is reconciled |
 | Alternate outcome if retry fails | Continue remaining permitted preparation, then escalate once with the missing log and attempted remedies | No invented cause or false completion |
 
 ### Decision v3 example
@@ -87,7 +87,7 @@ For a separate formatting gap on the same goal, the host may need to choose the 
 }
 ```
 
-This fixture assumes the host has verified the current template independently, the active mode permits the report and the operator explicitly approved the workflow rule. Absence of that authority cannot be repaired by historical similarity. The following D7 and D8 examples remain regression cases for decision v2.
+Apply the [origin-specific response checks](specification.md#candidate-validation-by-origin). This fixture assumes the host has verified the current template independently, the active mode permits the report and the operator explicitly approved the workflow rule. Absence of that authority cannot be repaired by historical similarity. Report R and notice N retain distinct response identities through [writer recovery](pilot-contract.md#turn-identity-and-recovery). The following D7 and D8 examples remain regression cases for decision v2.
 
 ## What the operator would see for a ticket decision
 

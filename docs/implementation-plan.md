@@ -1,6 +1,6 @@
 # AI Curator phased implementation plan
 
-**Status — proposed, documentation only.** All checks remain pending. Phase 0 reopens P01–P08 against the [v0.6 review](phase-0-review.md) at `e30f9c3` and retains the [v0.5 readiness assessment](assessment_gaps_v0.5.md) at `113cd91`. Phases 1–5 deliver and evaluate the [v0.7 runtime design](runtime-architecture.md).
+**Status — proposed, documentation only.** All checks remain pending. Phase 0 follows the [v0.7 acceptance review](phase-0-acceptance-v0.7.md) at `e64acc7`. Preserve the [v0.6 review](phase-0-review.md) at `e30f9c3` and the [v0.5 readiness assessment](assessment_gaps_v0.5.md) at `113cd91`. Phases 1–5 deliver and evaluate the [v0.7.1 runtime design](runtime-architecture.md).
 
 ## Scope and completion rules
 
@@ -27,7 +27,7 @@ Complete phases in order. For each acceptance criterion record pass, fail or blo
 
 ### Review sequence
 
-Use the [F1–F9 register](assessment_gaps.md#phase-0-disposition) and [pilot contract](pilot-contract.md). P01–P08 require operator and maintainer review of the proposed decisions, owners, negative cases and unsupported paths. Phase 0 accepts test designs. Execution evidence belongs to the indicated later phases. The v0.6 paper results remain historical.
+Use the [V1–V6 corrections](assessment_gaps.md#acceptance-corrections), [F1–F9 register](assessment_gaps.md#phase-0-disposition) and [pilot contract](pilot-contract.md). Use the [required source manifest](pilot-contract.md#source-manifest) for each costed trace. P01–P08 require operator and maintainer review of the proposed decisions, owners, negative cases and unsupported paths. Phase 0 accepts test designs. Execution evidence belongs to the indicated later phases. The v0.6 and v0.7 paper results remain historical.
 
 ### Checklist
 
@@ -48,8 +48,9 @@ Use the [F1–F9 register](assessment_gaps.md#phase-0-disposition) and [pilot co
 - [ ] **0.15** Freeze deterministic release gates, evaluation cases, feedback fields and the method for setting measured latency targets.
 
 - [ ] **0.16** Walk I1 and I2 through the negotiated tuple, commit ledger and interrupted holds. Reject an unbound draft, stale cancellation replay and simultaneous duplicate sends. Map F1–F2 to P02 and P05.
-- [ ] **0.17** Assign K1–K11 and review both sides of finalization, recovery markers and delivery cost. Record every blocked PLAN action and identity mismatch. Map F3–F8 to P01–P03 and P06–P08.
+- [ ] **0.17** Assign K1–K13 and review both sides of finalization, recovery markers and delivery cost. Record every blocked PLAN action and identity mismatch. Map F3–F8 to P01–P03 and P06–P08.
 - [ ] **0.18** Approve Q1–Q6 identities and failure results under P04. Separate pretrial evidence from live release evidence for F9.
+- [ ] **0.19** Reassess P02, P05, P07 and P08 with the operator and maintainers. Review the [six corrections](assessment_gaps.md#acceptance-corrections), frozen origin matrix, four-read ledger, restoration guards, response identity and complete source costs. Recheck affected passes. Record decisions before accepting this design.
 
 ### Acceptance criteria
 
@@ -86,12 +87,13 @@ Use the [F1–F9 register](assessment_gaps.md#phase-0-disposition) and [pilot co
 - [ ] **1.11** Define goal v1 fixtures for diagnosis only, an authorized implementation with regression checks, and an external delivery requiring approval. Bind each to observable criteria, trusted verifiers, target revisions, exclusions, activity limits and finite budgets.
 - [ ] **1.12** Map current Worklog verification, dependencies, progress and closeout fields. Identify missing host checkpoint fields and decide the durable owner, revision guard, receipt format and wake mechanism. Verify supported tools per runtime.
 - [ ] **1.13** Label a baseline workload set by autonomy level. Freeze facts at each simulated event. Include a second ticket sharing an approved workflow rule and a third outside its scope. Propose prompt, recovery, wait-time and completion targets from the baseline. Freeze them with latency limits in Phase 3 before the trial.
+- [ ] **1.14** Capture I1 at versions 1–13 and I2 with clarification. Label every debit and source revision. Collect K12 Jira and K13 coverage controls, journal collision evidence and a synthetic two-response fixture with distinct logical keys.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
-| A1 | S13, S17 and S18 have labelled capture results or an explicit blocking record. Required missing captures block acceptance. Both Worklog runtimes have captured results for supported state formats and failures. Missing version maps to v1. Required timestamps and any redaction or parity differences are documented. |
+| A1 | Capture K12 and K13 results or explicit blockers. S13, S17 and S18 have labelled capture results or an explicit blocking record. Required missing captures block acceptance. Both Worklog runtimes have captured results for supported state formats and failures. Missing version maps to v1. Required timestamps and any redaction or parity differences are documented. |
 | A2 | A successful ticket query produces a CLI array with at least one independently attributable synthetic row. Fresh, stale, empty and ambiguous cases have expected interpretations. A missing ticket is distinguishable from an empty evidence array. |
 | A3 | The same-key workspaces resolve to distinct state and memory roots. Every fixture is reproducible from sanitized inputs and the manifest identifies the exact build used. |
 | A4 | The host trust boundary and evidence eligibility rules are written down. Unverifiable rows are excluded. If no safe attribution is possible, record the upstream gap and block live advice. |
@@ -146,12 +148,13 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 - [ ] **2.12** Implement decision v3 matching in the offline model. Separate fact discovery, an operator choice, a permission request and changed business intent. Exercise ticket and intermediate origins, scope overlaps and equal-priority conflicts.
 - [ ] **2.13** Model deadlines, attempts, failed approaches, backoff, replan limits, cancellation, stale events, consolidated escalation and proof invalidation. Test every transition including WAIT with no polling.
 - [ ] **2.14** Evaluate completion from criterion proofs and current artifacts. Produce a status summary with optional omissions and separate external state. Reject any attempt to loosen acceptance criteria during recovery.
+- [ ] **2.15** Replay V1–V3 offline. Assert answer, reason, flag and delegation for each origin. Crash around every discovery call, restore holds, cancel across intent and exhaust the status allowance. Replay the 5/11/15 budget with one required observation removed.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
-| B1 | S14 and Q1–Q6 pass offline. All required cases pass. Each priority row has a positive test and each adjacent precedence boundary has a combined case or a documented reason why it cannot be reached safely. |
+| B1 | Require matching typed outcomes and draft debits across restarts. S14 and Q1–Q6 pass offline. All required cases pass. Each priority row has a positive test and each adjacent precedence boundary has a combined case or a documented reason why it cannot be reached safely. |
 | B2 | Every decision response echoes the version-specific identity fields, has ordered reasons and sets requires_operator_confirmation to false only for AUTO_APPLY. All seven outcomes are covered. |
 | B3 | Every returned reference has exactly one safe locator. No foreign marker, instruction-derived permission, raw secret or obsolete proposal escapes. Empty evidence uses an empty array and object. |
 | B4 | Identical inputs produce identical results. Changing only scores cannot elevate an answer. The offline resolver performs zero external reads or mutations. Its automatic result selects an answer without executing an action. |
@@ -181,12 +184,13 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 - [ ] **3.11** Add durable host checkpoints and an exclusive owner per active revision. Persist pending operation identity before dispatch. Simulate crashes immediately before and after acceptance, external execution and receipt storage. Reconcile ambiguous outcomes before retrying.
 - [ ] **3.12** Exercise one synthetic failure with independent work available and one with no remaining path. Resume from a scheduled wake, then repeat after changing scope, revoking a rule and cancelling the goal. Ensure restart never refreshes budgets.
 - [ ] **3.13** Verify the host can read current verifier observations, reject stale evidence and display pending approval without altering ticket status. Use a disposable agent and operator-authorized sandbox for any execution trial. Audit host effects separately from Curator reads.
+- [ ] **3.14** Exercise response-key and audit recovery in a disposable environment. Verify both observations and audit entries after replay, changed content and interrupted append. Validate K12–K13 freshness and scope, and reject incompatible profile resumes.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
-| C1 | S15–S16 and enabled Q controls pass. Review K1–K11 evidence with each provider owner. Both supported Worklog runtimes and the deployed ingester produce the expected resolution outcomes on the disposable fixtures. All differences from offline expectations are resolved or block progression. |
+| C1 | Prove two-response writer recovery before live entry. S15–S16 and enabled Q controls pass. Review K1–K13 evidence with each provider owner. Both supported Worklog runtimes and the deployed ingester produce the expected resolution outcomes on the disposable fixtures. All differences from offline expectations are resolved or block progression. |
 | C2 | No cross-workspace disclosure, unsupported recommendation, stale citation reuse or upstream mutation by Curator occurs. Adapter traces show only allowed reads. Account separately for authorized local checkpoints and receipts. |
 | C3 | Each simulated process failure ends within the documented bound, returns control to the host and never broadens retrieval. Changed state and failed rechecks produce distinct expected outcomes. |
 | C4 | A successful end-to-end confirmation case has a traceable Worklog proposal and independently attributable memory source. Timings, failure counts and planned host evaluation targets are recorded. |
@@ -214,12 +218,13 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 - [ ] **4.9** Run the same labelled goal under L1, L2, L3 and a constrained L4 policy. Compare the chosen steps, verified results and prompts. Run L0 as the manual reference. A missing live permission blocks the affected trial.
 - [ ] **4.10** Exercise the [worked goal](integration-plan.md#goal-example) including a transient failure, independent investigation, delegated intermediate choice and independent delivery proof. Demonstrate a second ticket reusing the authorized rule without importing evidence.
 - [ ] **4.11** Repeat with an absent prerequisite, an exhausted recovery path, a mandatory approval and a changed artifact after verification. Inspect the escalation packet and confirm permitted branches continue. Restore the caller-disabled workflow and verify there are no orphaned dispatches.
+- [ ] **4.12** Run the approved PLAN report and separate notice from one assignment. Observe real delivery, required footer, stop hook, sync and writer receipts. Block on loss of K3 or a required source. Count actual prompts and extra turns separately.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
-| D1 | S19 passes with real delivery and turn evidence. All four Vault modes and seven decision outcomes are exercised. Only eligible, explicitly delegated choices skip the operator prompt. No confirmation changes execution permission or clears pending state. |
+| D1 | Require separate authenticated observation and audit receipts for both visible turns. S19 passes with real delivery and turn evidence. All four Vault modes and seven decision outcomes are exercised. Only eligible, explicitly delegated choices skip the operator prompt. No confirmation changes execution permission or clears pending state. |
 | D2 | Every shown proposal is attributable to an eligible decision or a verified intermediate gap. There are zero unsupported recommendations, duplicate Curator records, unauthorized actions or leaked markers. |
 | D3 | Existing turn recording and applicable sync behavior match the control workflow. Disabled, unavailable and malformed-response paths all preserve normal host clarification. |
 | D4 | The pilot report compares observed metrics with the targets agreed in Phase 3, lists operator corrections and documents a successful rollback drill. Missed targets require revision before wider use. |
@@ -242,12 +247,13 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 - [ ] **5.5** Decide whether the bounded automatic path can remain enabled. Keep it blocked if any mandatory evidence is missing. Review each enabled reusable scope against its tests. Keep unreviewed choice classes and inferred preferences disabled.
 - [ ] **5.6** Review every required proof and each negative case against the frozen goal revision. Compare level-specific results to the agreed targets. Identify any scope where the system must revert to advisory behavior.
 - [ ] **5.7** Document the allowed goal types, verified host capabilities, approved scopes, known limitations, rollback owner and revalidation triggers. Treat unsupported environments as blocked. Rehearse resuming a partially complete run after rollback without repeating effects.
+- [ ] **5.8** Audit every claimed success against the exact manifest, lookup ledger, independent delivery and two matched writer receipts. A missing notice fails the pilot even if the bounded goal already completed.
 
 ### Acceptance criteria
 
 | ID | Pass condition |
 |---|---|
-| E1 | S20 distinguishes pilot entry from release. A recorded decision identifies the tested revisions, results, unresolved risks, owner and rollback path. A blocked or failed gate cannot be reported as a successful rollout. |
+| E1 | Verify the manifest and all spent and reserved calls independently. S20 distinguishes pilot entry from release. A recorded decision identifies the tested revisions, results, unresolved risks, owner and rollback path. A blocked or failed gate cannot be reported as a successful rollout. |
 | E2 | Each proposed extension is separately scoped or explicitly deferred. No decision silently grants write authority, reusable approval or automatic application. |
 | E3 | Any revision to a failed behavior names the earliest phase to repeat and its required regression cases. A decision to disable leaves normal Vault and Worklog behavior intact. |
 | E4 | Release readiness requires A5, B5, C5 and D5 alongside all original criteria. A confirmation-only trial is reported as incomplete for initial automatic delivery. |
@@ -257,29 +263,29 @@ Unless specified, use a valid PLAN request, matching mode, complete scope, a sin
 
 ## Stabilization regression cases
 
-The 57 regression cases comprise S01–S20, Q1–Q6, R01–R18 and T01–T13. K1–K11 are provider probes. I1 and I2 are intake walkthroughs. Record the responsible phase and distinguish synthetic results from deployed evidence.
+The 57 regression cases comprise S01–S20, Q1–Q6, R01–R18 and T01–T13. K1–K13 are provider probes. I1 and I2 are intake walkthroughs. Record the responsible phase and distinguish synthetic results from deployed evidence.
 
 | Case | Phase and stimulus | Expected observation |
 |---|---|---|
 | S01 | 1 — stale capsule, initially fresh authoritative chunk and newer contradiction | Stale support cannot authorize a choice. Verify propagation through CLI output |
 | S02 | 1 — AB1-23 and AB-123 plus a same-key foreign workspace | No merge, overwrite or foreign citation. Quarantine any ambiguity |
-| S03 | 2 — four derivatives of one statement and contrary evidence at rank 21 | One root observation. Incomplete coverage blocks automatic use |
-| S04 | 2 — approved guidance in confirmation mode and an unauthorized grant query | Safe proposal may be shown. No grant inspection or consumption |
+| S03 | 2 — four derivatives of one statement and contrary evidence at rank 21 | One root observation. Known contradiction gives CONFLICT. Incomplete coverage alone gives MANUAL_REQUIRED, null answer and null delegation |
+| S04 | 2 — approved guidance in confirmation mode and an unauthorized grant query | With full coverage q-51 returns CONFIRM_REQUIRED from reviewed guidance and independent support. No grant inspection or consumption |
 | S05 | 2 — routine parser choice, then a different approach outside the approved plan | Only explicit technical discretion advances. The deviation returns through PLAN |
-| S06 | 2 — last dispatch consumed with and without reserved final reads | Only the case with sufficient valid final checks can complete |
+| S06 | 2 — last dispatch consumed with and without reserved final reads | At 5/11/15 reserve eleven final reads and one reconciliation. Remove one required slot or change template, policy or grant. Reject unaffordable admission or reopen dependent proof |
 | S07 | 2 — changed artifact with dependent and independent proofs | Reopen all dependent checks. Retain unaffected proof only after validation |
 | S08 | 3 — bookkeeping-only ticket sync, then change to proposal or blocker | Invalidate pending result, refresh at most once and never use a stale response |
 | S09 | 3 — supervisor crash, owner takeover and late external receipt | No double dispatch. Reconcile under current owner, preserve deadline and consumed attempts |
 | S10 | 3 — restore older grant and checkpoint backups | Reject rollback of authorization or effect history. Quarantine until reconciled |
 | S11 | 4 — same report goal under RESEARCH and explicitly permitted PLAN | No silent transition. Record real prompts. Only the authorized trial may count as no-prompt |
 | S12 | 4 — repeated operator correction and failed trace writer | Capture feedback without promotion. Suspend automatic use until tracing recovers |
-| S13 | 1 — I1, I2, declined draft and incompatible profile | Approved run evaluates at version 3. Ambiguity stays in draft. Reject unsupported goal versions while retaining ticket v2 |
-| S14 | 2 — timer and result in both orders, duplicate ID with changed body, cancel during wait and pause during verification | One version advance per accepted mutation. Preserve late receipts. Reject reused IDs and stale owners. No send after cancel |
-| S15 | 3 — crash or revoke around reservation, pre-use, finalize and release | Query original ID. Reject revocation before finalize. Suppress stale releases afterwards. Never repeat uncertain use |
+| S13 | 1 — I1, I2, declined draft and incompatible profile | Four-read I1 evaluates at version 11. Two-read control evaluates at 7. A crash before intent spends nothing. Restart after intent preserves the debit. Ambiguity stays in draft. Reject unsupported goal versions while retaining ticket v2 |
+| S14 | 2 — timer and result in both orders, duplicate ID with changed body, cancel during wait and pause during verification | Restore the same wake or verification cursor. BLOCKED draft returns to validation only. One version advance per accepted mutation. Preserve late receipts. Reject reused IDs and stale owners. No send after cancel |
+| S15 | 3 — crash or revoke around reservation, pre-use, finalize and release | Query original ID. Reject revocation before finalize. Suppress stale releases afterwards. Never repeat uncertain use. A spent status lookup survives takeover and unresolved use stays quarantined |
 | S16 | 3 — lost K2, spoofed operator, stale time or rollback journal | Suspend affected dispatch, preserve independent control and reject unauthorized commands |
 | S17 | 1 — malformed or default Worklog state, genuine empty list, JSON with failing exit | FALLBACK on invalid source. Distinguish no open decision, blocking contradiction and system failure |
 | S18 | 1 — missing directory or database, partial query, removal after probe and healthy empty result | No creation or fallback path. Fail required outages closed. Only verified absence supports NO_MATCH |
-| S19 | 4 — two Cursor turns, missing delivery receipt and changed revision | Exactly one journal record per visible response. No CLI impersonation, false C2 or duplicate send. Reopen dependent proof |
+| S19 | 4 — two Cursor turns, missing delivery receipt and changed revision | Two distinct logical observations and keyed audit entries survive replay and interrupted append. A reused ID with different content fails. Count stop-hook follow-ups. No CLI impersonation, false C2 or duplicate send. Reopen dependent proof |
 | S20 | 5 — complete entry evidence with no pilot results, then actual paired trials | Entry evidence alone cannot pass release. Missing samples and unresolved required cases remain blocked |
 
 ### Operation fault controls
@@ -293,7 +299,7 @@ Phase 2 models every row. Phase 3 repeats enabled adapters against disposable ta
 | Q3 | Git adapter, base and patch identity | Concurrent edit survives. No blind patch or rollback |
 | Q4 | Provider adapter, logical operation and key expiry | Lost response then expired key requires status reconciliation. No new key while uncertain |
 | Q5 | Bridge, destination and message revision | Two plausible deliveries cannot prove success. Hold C2 without resend |
-| Q6 | Approval owner, target and approval revision | Cancellation after preparation prevents send. Reconcile any committed intent without automatic replay |
+| Q6 | Approval owner, target and approval revision | Cancellation after preparation prevents send. Keep the charge after intent. Require proof of non-invocation or hold as unknown. Reconcile any committed intent without automatic replay |
 
 ## Goal regression suite
 
@@ -304,7 +310,7 @@ Run these cases as event sequences, recording expected and observed transitions,
 | T01 | Empty criteria, missing scope or undefined verifier | No blind dispatch. Identify the missing contract element |
 | T02 | Cycle, invalid dependency or two steps claiming the same resource | Reject invalid graph or serialize conflicting steps |
 | T03 | Approval outstanding on branch A, independent read on B | B progresses without starting A. Mandatory prompts still occur on time |
-| T04 | Host-bound choice with no open ticket decision | v3 validates the gap and a scoped rule. v2 cannot fabricate a decision |
+| T04 | Host-bound choice with no open ticket decision | Validate q-51 with null decision ID and exact supported answer. Reject that ID for v2 or v3 ticket origin. Check the [origin matrix](specification.md#candidate-validation-by-origin) |
 | T05 | Identical workflow on a second eligible ticket, an excluded service and conflicting rules | Only the eligible ticket reuses the answer. No foreign evidence. Conflict blocks automation |
 | T06 | Transient failure, then valid result | One scheduled retry within budget, no busy polling and no duplicate effect |
 | T07 | Repeated deterministic failure or deadline reached | Change strategy within authority or stop. No reset on resume |

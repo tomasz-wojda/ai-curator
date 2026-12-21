@@ -1,6 +1,6 @@
 # Configuration, deployment and evaluation
 
-**v0.7 · proposed operating profile.** The following choices are implementation targets. No installation or benchmark is claimed.
+**v0.7.1 · proposed operating profile.** The following choices are implementation targets. No installation or benchmark is claimed.
 
 ## Configuration and deployment
 
@@ -31,9 +31,13 @@ A feedback event binds operator identity, run, issue or decision, original propo
 | Repeated invalidation | Compare semantic fields and sync activity. Stop automatic retries after the single bounded refresh |
 | Stuck goal | Inspect pending dependencies, next wake, budget and escalation fingerprint. Report a deadlock once |
 
+### Interrupted responses
+
+Follow [turn recovery](pilot-contract.md#turn-identity-and-recovery) with the Vault writer. Disable unattended delivery on mismatched journal identity, uncertain audit persistence, unavailable control channel or unexpected follow-up. Preserve sanitized response, observation and audit references. Require the writer to reconcile without a duplicate append. Never replay a chat send to repair accounting.
+
 ## Trial entry and release
 
-Before a controlled automatic trial require signed scope and Vault policy, operator opt-in, current scoped grants, verified required [K1–K11 dependencies](pilot-contract.md), isolated recovery evidence, working trace and disable controls, approved offline replay, frozen labels, Phase 3 thresholds and a rehearsed disposable rollback. Record disabled out-of-scope capabilities. Missing mandatory evidence blocks entry. Do not require the live result to authorize its own trial.
+Before a controlled automatic trial require signed scope and Vault policy, operator opt-in, current scoped grants, verified required [K1–K13 dependencies](pilot-contract.md), isolated recovery evidence, working trace and disable controls, approved offline replay, frozen labels, Phase 3 thresholds and a rehearsed disposable rollback. Require demonstrated recurring write authority, a disposable two-response replay with independent readback, tested stop-hook handling and the [costed manifest](pilot-contract.md#source-manifest). Reject unnegotiated 0.7 checkpoints. Reconstruct the draft ledger and source bindings on a verified copy or quarantine. Record disabled out-of-scope capabilities. Missing mandatory evidence blocks entry. Do not require the live result to authorize its own trial.
 
 After the trial require the paired live results, no-prompt delivery, denial, recovery, escalation, restart, measured thresholds and actual rollback drill below. Failure disables the affected route. A production decision requires separate review.
 

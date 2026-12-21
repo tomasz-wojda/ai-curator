@@ -1,6 +1,6 @@
 # AI Curator Runtime and state ownership
 
-**v0.7 design decision.** The host in the goal and decision contracts is the **AI Curator Runtime**, a proposed local process delivered from this repository. An IDE is a client. AI Vault supplies policy, Worklog supplies ticket operations and Memory Ingester supplies historical evidence. No upstream process is assumed to keep the goal alive.
+**v0.7.1 design decision.** The host in the goal and decision contracts is the **AI Curator Runtime**, a proposed local process delivered from this repository. An IDE is a client. AI Vault supplies policy, Worklog supplies ticket operations and Memory Ingester supplies historical evidence. No upstream process is assumed to keep the goal alive.
 
 ## Runtime boundary
 
@@ -28,7 +28,7 @@ flowchart TD
 | Verifier | Compares current observations to declared checks. The host independently verifies source and target bindings before accepting a proof. |
 | Operator interface | Shows intake, pending decisions, progress, evidence, remaining budget, pause, resume, cancellation and emergency disablement. Grant administration is separate from the agent-facing channel. |
 
-Start with the deterministic fixture adapter and the proposed Cursor session bridge. The [pilot contract](pilot-contract.md) assigns K1–K11 locations, caller identities, trust checks and fail-closed behavior. Use the operator control channel separately from Cursor and the grant administrator. Claim support only for capabilities each adapter demonstrates. No in-process MCP server, persistent system service or external queue is required for the first trial.
+Start with the deterministic fixture adapter and the proposed Cursor session bridge. The [pilot contract](pilot-contract.md) assigns K1–K13 locations, caller identities, trust checks and fail-closed behavior. Use the operator control channel separately from Cursor and the grant administrator. Claim support only for capabilities each adapter demonstrates. No in-process MCP server, persistent system service or external queue is required for the first trial.
 
 ### Wake and failure behavior
 
@@ -46,13 +46,15 @@ A write to the runtime store is a host operation. Live use requires an explicit 
 | Goal status, step graph, attempts, timers and next dispatch | Runtime | A proposed next step may differ from Worklog next_action only after checking whether that field imposes a constraint |
 | Goal progress and proofs | Runtime verifier | Record verified required criteria separately from Worklog progress. Never synchronize percentages by assignment |
 | Ticket locks and sessions | Worklog | Respect incompatible holders even with a valid runtime lease. A Worklog lock does not confer dispatch rights |
+| Draft read attempts and costs | Runtime only | Reconcile by attempt ID. Carry spent lookups into activation even after restart |
 | Runtime lease and pending effects | Runtime | Fence stale workers. Enforce resource exclusions across active goals in the same workspace |
 | Delegation, current policy and live mode | Operator register, Vault policy and trusted session respectively | The most restrictive applicable rule wins |
 | Consumption status | Registry service | Serialize finalization with revocation and reconcile by consumption ID |
 | Release and actual use | Runtime | Preserve pre-use and release receipts. Never resend an uncertain release |
 | Restore continuity | Isolated recovery journal service | Compare highest protected epochs before restart. Quarantine missing continuity |
 | Historical evidence | Memory Ingester | Retain only safe references. A historical projection cannot overwrite current facts |
-| Turn journal | Existing Vault writer | Exactly one normal recording path. The runtime receipt is operational evidence, separate from the conversational journal |
+| Response identity and audit reconciliation | Vault writer | Bind each response to the assignment and verified Ingester observation. Resolve interrupted appends by audit key before retry |
+| Journal observation | Memory Ingester through the existing Vault writer | Exactly one normal recording path. The runtime receipt is operational evidence, separate from the conversational journal |
 
 The host may propose a compact Worklog update. Only the governed operator workflow can apply it. Never write directly to ticket JSON or mirror a second editable decision list.
 

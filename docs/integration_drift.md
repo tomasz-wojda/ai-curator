@@ -1,5 +1,22 @@
 # AI Curator integration drift log
 
+## v0.7.1 — Acceptance corrections
+
+**Baseline** — `44f17ca` introduced the v0.7 contracts. The [acceptance review](phase-0-acceptance-v0.7.md) at `e64acc7` identified six remaining issues. The [current register](assessment_gaps.md#acceptance-corrections) links the decisions to pending evidence. Earlier findings, reviews and historical patches remain preserved.
+
+| Review | Previous ambiguity | v0.7.1 correction and impact |
+|---|---|---|
+| V1 | A shared validator could reject intermediate answers or propose a choice under incomplete coverage | Bind validation to origin throughout. Only intermediate v3 accepts a null decision ID and independently supported candidate. Full coverage is required even for confirmation. Keep v2 unchanged |
+| V2 | Draft calls were invisible between versions 2 and 3 | Persist separate intent and result under the owner fence. Charge before reads and retain debits on interruption. Two reads activate at 7. Four I1 reads activate at 11. The first evaluation now expects 11 |
+| V3 | Resume and blocked drafts could bypass obligations | Restore external waits, verification and outstanding holds through validation. Prohibit active recovery for drafts. Keep charges after intent, quarantine unknown effects and inherit spent status allowances |
+| V4 | A prompt could identify two different responses as one | Bind each reply to a stable response identity under the assignment. Verify distinct observation and logical keys plus recoverable audit appends. Require compatible producer and consumer changes if current interfaces cannot prove replay safety |
+| V5 | A producer name did not establish recurring authority or lawful follow-up | Require explicit governance for repeated persistence, PLAN response ordering, actual stop-hook observation, K3 control and independently verified two-response delivery. A failed notice fails the trial without rewriting completion |
+| V6 | The 5/8/8 example omitted intake and final authority observations | Add Jira K12 and coverage K13. Price four draft reads, five choice observations, post-sync and refresh. Reserve eleven final checks and one reconciliation alongside three initial checks. I1 limits become 5/11/15 |
+
+Negotiate profile `0.7.1` with draft, goal and checkpoint schema 1 and unchanged decision versions. Do not silently resume an earlier checkpoint. Verify a migrated copy against the original debit, effect and grant history or quarantine it. Keep compatible ticket clarification available. On rollback stop new sends, retain protected revisions, reconcile outstanding response keys and never downgrade an in-flight writer transaction.
+
+The [implementation plan](implementation-plan.md) adds one task per phase for 82 tasks across six phases. It refines the existing 40 acceptance criteria and 57 cases and expands provider probes to 13. The [upstream plan](upstream-changes.md#acceptance-corrections-across-repositories) separates Curator changes from conditional Vault, Worklog and Ingester changes. No implementation or live sign-off is claimed.
+
 ## v0.7 — Phase 0 contract revisions
 
 **Baseline** — `258a5f5` contains the [v0.6 review](phase-0-review.md) and updated historical references. The following changes supersede the corresponding v0.6 proposals. The earlier records below remain intact. Design review, operator approval, adapter probes and live verification are pending.

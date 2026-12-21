@@ -1,12 +1,12 @@
 # AI Curator functional specification
 
-**v0.7 • proposed goal v1 and decision v3 • legacy decision v2 compatible**
+**v0.7.1 • proposed goal v1 and decision v3 • legacy decision v2 compatible**
 
 This specification defines a local single-operator goal loop. The original decision requirements below remain binding for the v2 subroutine. The [integration plan](integration-plan.md#version-2-request-and-response) contains a complete example. Curator has no installed runtime yet.
 
 ## Runtime profile
 
-The [local runtime](runtime-architecture.md) is the trusted host. The following documents are normative for the proposed v0.7 profile. They refine the draft goal v1 and decision v3 contracts before implementation. Preserve the legacy v2 interface. Reject a goal from a client that cannot negotiate the required fields. Do not assume Worklog schema changes.
+The [local runtime](runtime-architecture.md) is the trusted host. The following documents are normative for the proposed v0.7.1 profile. They refine the draft goal v1 and decision v3 contracts before implementation. Preserve the legacy v2 interface. Reject a goal from a client that cannot negotiate the required fields. Do not assume Worklog schema changes.
 
 | Requirement | Contract |
 |---|---|
@@ -23,7 +23,7 @@ Before discovery, authenticate the workspace, operator and channel. Exchange `ru
 
 | Path | Profile and schemas | Admission |
 |---|---|---|
-| Goal loop | `0.7`, draft 1, goal 1, checkpoint 1, decision 3, Worklog 1 or 2 | Require all three work pools, authenticated producer, approved bindings and [source integrity](pilot-contract.md#source-integrity). Explicitly negotiate optional ticket v2 separately |
+| Goal loop | `0.7.1`, draft 1, goal 1, checkpoint 1, decision 3, Worklog 1 or 2 | Require all three work pools, authenticated producer, approved bindings and [source integrity](pilot-contract.md#source-integrity). Explicitly negotiate optional ticket v2 separately |
 | Ticket only | Decision 2, validated Worklog 1 or 2 | No draft, goal, checkpoint or intermediate rule. Keep the existing wire format |
 | Missing, older or incompatible profile | No implicit upgrade | Reject goal dispatch. Preserve independently supported ticket clarification. Migrate a copy only after reconciliation |
 
@@ -109,11 +109,23 @@ Use `schema_version: 3` inside a goal gap. Keep the [v2 wire fields](#input-and-
 2. Ticket candidates come from the current proposal. Intermediate candidates require a safe proposal from a verified operator rule or explicit current instruction plus independent corroboration. Factual lookups and technical discretion within an explicitly authorized plan use the goal step path. A confirmation-only session may discover approved guidance through a separate read permission. Absent a supported choice, ask or continue another branch. No score or retrieved prose can issue a grant.
 3. Accept an explicitly reviewed `ticket`, `repository`, `service` or `workflow` scope. A ticket grant binds the ticket and decision or designated gap. A reusable rule deliberately omits the ticket binding and requires a named scope, workspace, intent, permitted modes, exact answer and explicit allowed values for all remaining scope dimensions. No implicit wildcard. Match the current concrete context, policy, validity and revocation as for v2. Never import another ticket’s evidence or approval into the active ticket.
 4. Higher-priority instructions and mandatory policy win. A disagreement between applicable rules or a current proposal yields `CONFLICT`. Duplicate equivalent matches require confirmation. Do not infer priority from specificity or age. A sole active match can yield `AUTO_APPLY` only with fresh support and host revalidation. A grant change before use invalidates the response.
-5. For intermediate gaps, substitute “eligible host gap and supported candidate” for “open decision and proposal” in rows 5–7 below. Keep the confirmation flag and delegation object invariant. A required question blocks only its dependent branch unless policy requires an immediate stop. Never return goal completion as a decision result.
+5. For intermediate gaps, apply the following origin-specific rules to **both** request and response validation, state matching, eligibility and priority rows 5–7. Validate the bound host gap in place of an open decision. Use the supported intermediate candidate in place of a Worklog proposal. No other origin inherits these exceptions. Keep the confirmation flag and delegation object invariant. A required question blocks only its dependent branch unless policy requires an immediate stop. Never return goal completion as a decision result.
+
+### Candidate validation by origin
+
+| Path | Identity and answer source | Required result |
+|---|---|---|
+| v2 or v3 ticket | Nonempty decision ID, one open Worklog decision and its exact current safe proposal | Reject a null ID or answer inferred from guidance alone |
+| v3 intermediate | Null decision ID, current authenticated goal revision, step, gap, intent and approved scope | Require an explicit instruction or reviewed rule with independent fresh support. Authorized guidance can supply the candidate for confirmation. Never create a ticket item |
+| Missing or incompatible response binding | Any mismatch of request, origin, authorization, proposal or confirmation flag | Host discards the response and falls back without use |
+
+For q-51 the reviewed ordering rule and independently verified template support “Order services alphabetically.” With the exact active delegation, return `AUTO_APPLY`, `DELEGATION_VERIFIED`, false and the scoped delegation object. With only approved guidance and full corroboration in confirmation mode, return `CONFIRM_REQUIRED`, `CURRENT_PROPOSAL_SUPPORTED`, true and null delegation. Never inspect grants in that control. Only these two outcomes may carry the exact candidate.
+
+A required source failure yields `FALLBACK` with `STATE_UNAVAILABLE`. A known contradiction yields `CONFLICT` with `NEWER_CONTRADICTORY_EVIDENCE` for a newer conflicting instruction before assessing coverage if no earlier gate applies. Healthy but incomplete authoritative coverage yields `MANUAL_REQUIRED` with `COVERAGE_INCOMPLETE`, even for an otherwise supported proposal. Healthy absence of eligible evidence yields `NO_MATCH` with `NO_ELIGIBLE_EVIDENCE` only after higher priorities clear. All four suppress the answer, require confirmation flag true and carry null delegation. For a valid gap with usable context but no supported candidate, use row 8.
 
 ## Functional requirements
 
-The following v2 requirements describe the legacy ticket path. In v0.7, G-01 through G-10 and decision v3 extend this path. Worklog schema versions remain independent.
+The following v2 requirements describe the legacy ticket path. In v0.7.1, G-01 through G-10 and decision v3 extend this path. Worklog schema versions remain independent.
 
 | ID | Pilot requirement |
 |---|---|
@@ -151,7 +163,7 @@ Return a single JSON object on stdout. Echo `schema_version`, `correlation_id`, 
 |---|---|
 | `outcome` | Exactly one value from the table below |
 | `reason_codes` | Nonempty array of machine-readable strings. Include the primary reason first and retain other observed reasons |
-| `recommended_answer` | Null except for a permitted, safe, current Worklog proposal under `CONFIRM_REQUIRED` or `AUTO_APPLY` |
+| `recommended_answer` | Required and null except for the exact [candidate permitted by origin](#candidate-validation-by-origin) under `CONFIRM_REQUIRED` or `AUTO_APPLY` |
 | `evidence_refs`, `citations` | Array of unique reference strings and an object mapping each reference to a safe source locator. Use an empty array and object if no evidence can be shown |
 | `requires_operator_confirmation` | False only for `AUTO_APPLY`. True for every other outcome, including blocks and errors |
 | `delegation` | Required. Null except for `AUTO_APPLY`, which requires a safe object with nonempty `id`, positive integer `version` and nonempty `policy_revision` |
@@ -161,14 +173,14 @@ Version 2 introduces a result that can suppress a question. A version 1 caller m
 ## Source validation
 
 - Require Worklog state v1 or v2. Absent version means v1. Validate `ticket_key`, `created_at` and `updated_at` against shared runtime rules. Missing optional fields do not establish eligibility.
-- Match only an open item in `decisions`. Resolved items are historical. Exclude superseded items. Do not select by wording alone. Respect owners, blockers, `stops`, `waiting_on` and lifecycle.
+- For ticket origin match only an open item in `decisions`. Resolved items are historical. Exclude superseded items. Do not select by wording alone. Respect owners, blockers, `stops`, `waiting_on` and lifecycle.
 - Match repository local directory and service catalog ID against ticket membership. Bind environment and workflow to verified host context. An explicit scope mismatch excludes that candidate. Never widen the query.
 - Require trustworthy workspace and ticket association for every cited row. Preserve provenance and freshness metadata. Exclude unverifiable rows. Treat stale capsules, undetermined freshness and newer evidence as signals to investigate. A recent timestamp or score alone cannot establish support.
 - Re-read live state before presenting evidence-based advice. Compare the snapshot described in [architecture](architecture.md#consistency-and-privacy). If it changes, discard the proposal and obsolete citations. A failed recheck is a dependency failure.
 
 ## Automatic eligibility
 
-The following defaults and grant checks describe decision v2. For v3, use the [origin and scope differences](#decision-v3) above. Automatic resolution is a **required initial capability**. The host defaults to `confirm` until the operator opts in to `auto` and Vault explicitly permits the class of choice in the active mode. This is separate from Vault’s session mode. A mandatory question, current operator instruction or force-confirmation setting wins over any grant. Curator may select only an explicit current Worklog proposal that already qualifies for confirmation.
+The following defaults and grant checks describe decision v2. For v3, use the [origin and scope differences](#decision-v3) above. Automatic resolution is a **required initial capability**. The host defaults to `confirm` until the operator opts in to `auto` and Vault explicitly permits the class of choice in the active mode. This is separate from Vault’s session mode. A mandatory question, current operator instruction or force-confirmation setting wins over any grant. Curator may select only a current candidate that qualifies for confirmation under the origin-specific rules.
 
 The proposed authority is one operator-controlled, versioned register outside the repositories, read through the trusted host. No such upstream interface is assumed. The operator issues, supersedes and revokes grants through a governed process separate from ticket resolution. The register must expose authenticated reviewer identity, grant ID and version, active status, approval time, effective and expiry timestamps, current revision, supersession and revocation. A revoked version cannot be reactivated by replaying an older snapshot.
 
@@ -194,7 +206,7 @@ Apply the first matching row. Stop unsafe reads immediately. Additional reasons 
 | 2 | Invalid profile or input, failed sweep, missing ticket state, unsupported schema, timeout, malformed output or failed recheck | `FALLBACK` | `STATE_UNAVAILABLE` |
 | 3 | Conflicting applicable evidence, duplicate matching IDs, mode disagreement or changed live snapshot | `CONFLICT` | `NEWER_CONTRADICTORY_EVIDENCE` |
 | 4 | Unknown scope, incomplete authoritative coverage, stale or uncertain applicable evidence, sensitive choice, unresolved constraint on the proposal or mode that prohibits recommendations | `MANUAL_REQUIRED` | `STALE_CAPSULE` |
-| 5 | No matching open decision or no usable evidence after filtering | `NO_MATCH` | `NO_ELIGIBLE_EVIDENCE` |
+| 5 | No matching open ticket decision or bound intermediate gap, or no usable evidence after filtering | `NO_MATCH` | `NO_ELIGIBLE_EVIDENCE` |
 | 6 | All confirmation prerequisites and every [automatic eligibility check](#automatic-eligibility) pass | `AUTO_APPLY` | `DELEGATION_VERIFIED` |
 | 7 | Explicit current proposal, verified scope, fresh corroboration, low risk and mode permits presenting the proposal | `CONFIRM_REQUIRED` | `CURRENT_PROPOSAL_SUPPORTED` |
 | 8 | Remaining cases, including no explicit proposal or uncertain risk | `MANUAL_REQUIRED` | `NO_CURRENT_PROPOSAL` |

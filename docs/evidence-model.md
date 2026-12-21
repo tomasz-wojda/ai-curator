@@ -1,6 +1,6 @@
 # Evidence identity, freshness and completion
 
-**v0.7 · proposed validity rules.** A search result is a lead. A proof must establish the required fact at the correct revision, with traceable origin and sufficient authority.
+**v0.7.1 · proposed validity rules.** A search result is a lead. A proof must establish the required fact at the correct revision, with traceable origin and sufficient authority.
 
 ## Evidence contract
 
@@ -20,7 +20,7 @@ A turn, a worklog paraphrase, a capsule, a resume digest and a prior Curator rec
 
 1. **Canonical identity.** AB1-23 and AB-123 both become ab123 under the inspected facet function. Verify canonical identity before materialization, after candidate expansion and before returning a citation. Quarantine ambiguous or overwritten sources and rederive from originals. Never assign the query key to a candidate as proof.
 2. **Freshness.** Treat a stale capsule as disqualifying for affected supporting chunks even if a chunk says fresh. The inspected ingester emits an authoritative candidate pool but the propagation check uses authority. Require a regression with a stale capsule, initially fresh authoritative chunk and newer contradiction. Until proved, exclude affected chunks from automatic use.
-3. **Coverage.** A top-20 result cannot rule out a contrary instruction at rank 21. Check current instructions, live state, supersession, grant validity and authoritative contradiction coverage independently. Require a source-specific coverage watermark or a complete authoritative lookup for the relevant scope. If neither exists, withhold automatic use. No evidence of conflict is not proof of agreement.
+3. **Coverage.** A top-20 result cannot rule out a contrary instruction at rank 21. Check current instructions, live state, supersession, grant validity and authoritative contradiction coverage independently. Require a source-specific coverage watermark or a complete authoritative lookup for the relevant scope. If neither exists, withhold every recommendation, including confirmation. No evidence of conflict is not proof of agreement.
 4. **Precedence.** Apply the [decision contract](specification.md#resolution-order). A known applicable contradiction outranks staleness. Ambiguous coverage with no known contradiction requires manual handling. A failed mandatory lookup yields fallback. Keep unrelated branches available.
 
 ## Proof invalidation
@@ -38,5 +38,7 @@ Before GOAL_VERIFIED, use reserved verification reads to recheck the active goal
 ## Delivery and final verification
 
 For the [diagnosis pilot](pilot-contract.md#call-budget), C1 depends on current log and source revision. C2 depends on C1, current formatting authority, reviewed content and independently observed K10 delivery. Record the message ID, destination, content revision, delivery time, verifier and source revision. A missing acknowledgement holds C2 for reconciliation without resend. A changed build invalidates C1 and C2 transitively. A later correction uses a linked receipt after completion.
+
+For I1 bind every [required source](pilot-contract.md#source-manifest) to proof. A change to Jira acceptance requires goal review. Template, coverage, policy or grant drift reopens dependent C2 proof. Consumed authority remains historical. K10 readback and reconciled report journal evidence are separate prerequisites. The original prompt, a generated response or a journal success code cannot prove delivery. Reserve eleven final checks and one delivery reconciliation before optional work. A lost delivery acknowledgement permits one correlated reconciliation, never a speculative second report.
 
 Reserve by required observation, including mandatory reconciliation. A criterion count cannot estimate provider calls. If the channel only exposes a draft, block C2. Changing the goal to preparation requires a new approved revision. The separate completion notice cannot serve as its own proof.

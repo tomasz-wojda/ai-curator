@@ -1,12 +1,13 @@
 # AI Curator documentation
 
-**Proposed v0.7 • goal-oriented ticket resolution**
+**Proposed v0.7.1 • goal-oriented ticket resolution**
 
 Read the [original vision](ai-curator.md) for the goal and autonomy levels. See the [integration plan](integration-plan.md) for the inspected revisions, example exchange and rollout. The [functional specification](specification.md) defines the proposed pilot behavior. The host’s active Vault rules and operator instructions remain authoritative.
 
 | Document | Use it to answer |
 |---|---|
 | [Phase 0 review](phase-0-review.md) | Which nine findings prompted v0.7? |
+| [v0.7 acceptance review](phase-0-acceptance-v0.7.md) | Which six corrections are tracked in the [current register](assessment_gaps.md#acceptance-corrections)? |
 | [Pilot contract](pilot-contract.md) | Which provider, authority, read budget and delivery evidence does each step require? |
 | [Upstream changes](upstream-changes.md) | What must Vault, the host, Worklog and the ingester support? |
 | [Design](design.md) | When can an agent select an answer, ask for confirmation or ask an open question? |

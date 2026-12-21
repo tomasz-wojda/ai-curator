@@ -1,10 +1,23 @@
 # AI Curator gap assessment
 
-**v0.7 • documentation review and verification backlog**
+**v0.7.1 • documentation review and verification backlog**
 
 The [integration plan](integration-plan.md) addresses the earlier ambiguity about system ownership. The pilot now has a proposed goal loop, a scoped decision path and a legacy ticket path. Its main unresolved risks are evidence attribution, consistency between live and indexed state, and runtime compatibility.
 
 The original gap review, qualitative maturity estimates and proposed file tree remain in Git at `3098fd9` under `docs/assessment_gaps.md`. The table below tracks the findings against the current scope. Design decisions do not constitute passing tests.
+
+## Acceptance corrections
+
+The [v0.7 review](phase-0-acceptance-v0.7.md) recorded four design passes, two failures and two blocked gates. These are proposed corrections. Reassess P02, P05, P07 and P08, then repeat any affected passing checks. No finding is closed by editing this register.
+
+| Finding | v0.7.1 decision | Owner and expected evidence |
+|---|---|---|
+| V1 | [Origin-specific response validation](specification.md#candidate-validation-by-origin) and manual handling without full coverage | Resolver owner, R06–R09, S03–S04 and T04 |
+| V2 | [Draft intents and results](execution-semantics.md#discovery-accounting) debit before access and survive restart | Runtime owner, I1, I2 and S13 |
+| V3 | [Guarded restoration](goal-lifecycle.md#durable-lifecycle), retained charges and quarantined unknown release | Runtime and registry owners, S14–S16, Q6 |
+| V4 | [Stable response identity](pilot-contract.md#turn-identity-and-recovery) with separate audit reconciliation | Vault writer and Ingester owners, S19 replay |
+| V5 | [Governed response order](pilot-contract.md#governed-response-sequence) and recurring permission checks | Vault and bridge owners, S11, S16, S19 |
+| V6 | [Required manifest](pilot-contract.md#source-manifest), K12 and K13, revised verification reserve | Pilot and verifier owners, S06–S07, S13 |
 
 ## Phase 0 disposition
 
@@ -35,7 +48,7 @@ The [verbatim assessment](assessment_gaps_v0.5.md) is the baseline. Each row has
 | P0-05 Event and checkpoint model | [Versioned records](execution-semantics.md) define events, state, deltas and ownership | P05, S09 and executable schema tests in implementation |
 | P0-06 State overlap | [Single-writer matrix](runtime-architecture.md#state-ownership) defines projections and conflict handling | P02 and Worklog parity |
 | P0-07 Uncertain external effects | [Operation lifecycle](execution-semantics.md#operation-lifecycle) separates dispatch, reconciliation and proof | P04, T08 and S09 |
-| P0-08 Freshness propagation | [Regression definition](ai-memory-ingestion-assessment.md#v07-release-blockers) covers fresh chunk under stale capsule | S01 and deployed JAR verification |
+| P0-08 Freshness propagation | [Regression definition](ai-memory-ingestion-assessment.md#v071-release-blockers) covers fresh chunk under stale capsule | S01 and deployed JAR verification |
 | P0-09 Facet collision | [Canonical identity checks](evidence-model.md#mandatory-retrieval-safeguards) before emission and consumption | S02 and rebuild proof |
 | P0-10 Evidence independence | [Source lineage](evidence-model.md#evidence-contract) groups derivatives under common roots | S03 and independent verifier evidence |
 | P1-01 Retrieval window | Separate authoritative coverage from ranking | S03 with contradiction at rank 21 |

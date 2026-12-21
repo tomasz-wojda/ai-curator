@@ -1,6 +1,6 @@
 # Capability catalog and context acquisition
 
-**v0.7 · proposed discovery contract.** Source support does not imply a deployed or authorized capability. The runtime binds names to registered adapters outside conversational input. A missing capability blocks only work that depends on it.
+**v0.7.1 · proposed discovery contract.** Source support does not imply a deployed or authorized capability. The runtime binds names to registered adapters outside conversational input. A missing capability blocks only work that depends on it.
 
 ## Capability record
 
@@ -10,6 +10,9 @@ Probe identity and read-only compatibility at startup and after runtime changes.
 
 | Proposed capability | Provider and current evidence | Minimum probe or safe alternative |
 |---|---|---|
+| jira-issue-read | K12 proposed read-only Jira adapter | Bind current description, acceptance and status to an issue revision. Reject stale or inaccessible requirements |
+| authority-coverage-read | K13 proposed coverage verifier | Require manifest completeness, current revisions and supersession coverage before recommendation |
+| guidance-read, template-read | K8 scoped repository reader | Read applicable guidance and report template separately. Pin identities and revisions |
 | ticket-state-read | Worklog state show in Python and Groovy | Compare v1 and v2 synthetic state and redaction. Absent tickets remain unknown |
 | service-owner-read | Worklog catalog and repository metadata | Match stable service and repository identifiers. Escalate unresolved disagreement |
 | ticket-history-read | Memory Ingester ticket CLI | Prove canonical ticket, workspace, freshness and origin. Otherwise treat rows as leads only |
@@ -43,4 +46,4 @@ Track distinct source, query and revision combinations. Do not repeat an unchang
 
 ## Pilot bindings
 
-Use the [K1–K11 provider matrix](pilot-contract.md#trust-and-provider-bindings) as the fixture manifest index. K6 covers ticket, service, reconciliation, delivery and closeout reads. K7 covers history. K8 covers Git and tests. K9 covers build metadata, log and diagnosis. K10 covers report delivery, receipt and review. K11 owns goal verification. K1–K5 bind the supervisor, session, control, registry and recovery services. Require the exact probe under the active profile before relying on any provider.
+Use the [K1–K13 provider matrix](pilot-contract.md#trust-and-provider-bindings) as the fixture manifest index. K6 covers ticket, service, reconciliation, delivery and closeout reads. K7 covers history. K8 covers Git and tests. K9 covers build metadata, log and diagnosis. K10 covers report delivery, receipt and review. K11 owns goal verification. K12 and K13 bind Jira acceptance and coverage to the [source manifest](pilot-contract.md#source-manifest). K1–K5 bind the supervisor, session, control, registry and recovery services. Require the exact probe under the active profile before relying on any provider.
